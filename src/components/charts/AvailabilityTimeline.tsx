@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import SeriesMark from '../SeriesMark'
 import { useElementSize } from '../../hooks/useElementSize'
-import { formatShort } from '../../lib/format'
+import { formatMs, formatPausePeriod, formatShort, pauseLabel } from '../../lib/format'
 import MeasureLines from '../MeasureLines'
 import { describeIncident, incidentDetail, incidents, responseRange, type Incident } from '../../lib/incidents'
-import { buckets, uptime, windowAt, type Bucket, type MaintenanceWindow } from '../../lib/metrics'
+import { buckets, medianResponse, peakIds, SLOW_RESPONSE_MS, uptime, windowAt, type Bucket, type MaintenanceWindow } from '../../lib/metrics'
 import type { Check, ResponseMetric } from '../../types'
 
 export interface TimelineRow {
@@ -24,6 +24,8 @@ interface Props {
   compact?: boolean
   showUptime?: boolean
   emptyLabel?: string
+  // Periods TrackerBit itself did not check, the same for every row.
+  pauses?: MaintenanceWindow[]
 }
 
 interface Hover {
@@ -76,9 +78,9 @@ function BucketCounts({ bucket, counts }: { bucket: Bucket; counts: readonly Cou
   )
 }
 
-const STATUS_COLORS = { online: 'var(--online)', degraded: 'var(--warning)', offline: 'var(--offline)', maintenance: 'var(--maintenance)' } as const
+const STATUS_COLORS = { online: 'var(--online)', degraded: 'var(--warning)', offline: 'var(--offline)', maintenance: 'var(--maintenance)', paused: 'var(--paused)' } as const
 
-export default function AvailabilityTimeline({ rows, from, to, showNames = true, compact = false, showUptime = true, emptyLabel = 'Sem verificações neste intervalo' }: Props) {
+export default function AvailabilityTimeline({ rows, from, to, showNames = true, compact = false, showUptime = true, emptyLabel = 'Sem verificações neste intervalo', pauses }: Props) {
   const { ref, width } = useElementSize<HTMLDivElement>()
   const [hover, setHover] = useState<Hover | null>(null)
   const trackWidth = width - (showNames ? NAME_AND_UPTIME_WIDTH : UPTIME_WIDTH) - (compact ? 40 : 0)
@@ -90,11 +92,12 @@ export default function AvailabilityTimeline({ rows, from, to, showNames = true,
     () =>
       rows.map((row) => ({
         ...row,
-        parts: buckets(row.checks, from, to, size, row.maintenance),
+        parts: buckets(row.checks, from, to, size, row.maintenance, pauses, peakIds(row.checks, row.slowMs)),
         incidents: incidents(row.checks),
         uptime: uptime(row.checks),
+        median: medianResponse(row.checks),
       })),
-    [rows, from, to, size],
+    [rows, from, to, size, pauses],
   )
 
   return (
@@ -111,7 +114,7 @@ export default function AvailabilityTimeline({ rows, from, to, showNames = true,
               {row.parts.map((b, i) => (
                 <span
                   key={i}
-                  className={`timeline-cell ${b.status ? `status-${b.status}` : 'nodata'}${hover?.rowId === row.id && hover.index === i ? ' hovered' : ''}`}
+                  className={`timeline-cell ${b.status ? `status-${b.status}` : 'nodata'}${b.peak && b.status !== 'maintenance' ? ' has-peak' : ''}${hover?.rowId === row.id && hover.index === i ? ' hovered' : ''}`}
                   onPointerEnter={(e) => {
                     const track = e.currentTarget.parentElement as HTMLElement
                     const cell = e.currentTarget.getBoundingClientRect()
@@ -120,7 +123,7 @@ export default function AvailabilityTimeline({ rows, from, to, showNames = true,
                 />
               ))}
               {hover?.rowId === row.id && (
-                <BucketTip bucket={row.parts[hover.index]} checks={row.checks} incidents={row.incidents} slowMs={row.slowMs} metric={row.metric} maintenance={windowAt(row.maintenance, row.parts[hover.index].start, row.parts[hover.index].end)} left={hover.left} trackWidth={trackWidth} emptyLabel={emptyLabel} />
+                <BucketTip bucket={row.parts[hover.index]} checks={row.checks} incidents={row.incidents} slowMs={row.slowMs} metric={row.metric} maintenance={windowAt(row.maintenance, row.parts[hover.index].start, row.parts[hover.index].end)} pause={windowAt(pauses, row.parts[hover.index].start, row.parts[hover.index].end)} median={row.median} left={hover.left} trackWidth={trackWidth} emptyLabel={emptyLabel} />
               )}
             </div>
             {!compact && (
@@ -138,7 +141,7 @@ export default function AvailabilityTimeline({ rows, from, to, showNames = true,
   )
 }
 
-function BucketTip({ bucket, checks, incidents: all, left, trackWidth, emptyLabel, slowMs, metric = 'server', maintenance }: { bucket: Bucket; checks: Check[]; incidents: Incident[]; left: number; trackWidth: number; emptyLabel: string; slowMs?: number; metric?: ResponseMetric; maintenance?: MaintenanceWindow | null }) {
+function BucketTip({ bucket, checks, incidents: all, left, trackWidth, emptyLabel, slowMs, metric = 'server', maintenance, pause, median }: { bucket: Bucket; checks: Check[]; incidents: Incident[]; left: number; trackWidth: number; emptyLabel: string; slowMs?: number; metric?: ResponseMetric; maintenance?: MaintenanceWindow | null; pause?: MaintenanceWindow | null; median?: number | null }) {
   const overlapping = all.filter((inc) => inc.start < bucket.end && (inc.end ?? inc.recoveringSince ?? Infinity) > bucket.start)
   const counts = (['online', 'degraded', 'offline', 'maintenance'] as const).filter((s) => bucket.counts[s] > 0)
   const responded = checks
@@ -162,10 +165,21 @@ function BucketTip({ bucket, checks, incidents: all, left, trackWidth, emptyLabe
           <SeriesMark color={STATUS_COLORS.maintenance} size={12} /> Em manutenção{maintenance.reason ? `: ${maintenance.reason}` : ''}
         </span>
       )}
+      {pause && (
+        <span className="tip-count status-paused">
+          <SeriesMark color={STATUS_COLORS.paused} size={12} /> {pauseLabel(pause)} · {formatPausePeriod(pause)}
+        </span>
+      )}
       {bucket.count === 0 ? (
-        !maintenance && <span className="muted">{emptyLabel}</span>
+        !maintenance && (pause ? <span className="muted">Verificações pausadas: não conta como queda nem instabilidade.</span> : <span className="muted">{emptyLabel}</span>)
       ) : (
         <BucketCounts bucket={bucket} counts={counts} />
+      )}
+      {bucket.peak && !maintenance && (
+        <span className="tip-incident status-degraded">
+          Pico de {formatMs(bucket.peak.response_time)} às {formatShort(bucket.peak.checked_at)}
+          <small>{peakDetail(bucket.peak.response_time, median ?? null, slowMs)}</small>
+        </span>
       )}
       {range && <span className="tip-range">{range}</span>}
       {last?.measures && (
@@ -183,4 +197,11 @@ function BucketTip({ bucket, checks, incidents: all, left, trackWidth, emptyLabe
       {overlapping.length > MAX_TIP_INCIDENTS && <span className="muted">+ {overlapping.length - MAX_TIP_INCIDENTS} incidentes</span>}
     </div>
   )
+}
+
+function peakDetail(value: number, median: number | null, slowMs = SLOW_RESPONSE_MS): string {
+  if (value >= slowMs) return `Acima do limite de ${formatMs(slowMs)}`
+  if (!median) return 'Bem acima do normal'
+  const ratio = value / median
+  return `${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1).replace('.', ',')}× o normal deste monitor (normal: ${formatMs(median)})`
 }

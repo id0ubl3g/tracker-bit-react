@@ -46,6 +46,8 @@ export interface Monitor {
   slow_after_ms?: number
   redirects_to?: string
   metric?: ResponseMetric
+  provider?: string
+  detected_provider?: string
   measures?: Measures
   measured_status?: MonitorStatus
   maintenance?: Maintenance
@@ -61,6 +63,7 @@ export interface CreateMonitorInput {
   color?: string
   slow_after_ms?: number
   metric?: ResponseMetric
+  provider?: string
 }
 
 export type UpdateMonitorInput = Partial<CreateMonitorInput>
@@ -94,6 +97,18 @@ export interface CheckHistory {
   to: string
   truncated: boolean
   checks: Check[]
+  pauses?: Pause[]
+}
+
+// A period TrackerBit itself did not check: its network failed or it was
+// not running.
+export interface Pause {
+  id: string
+  reason: 'network' | 'stopped'
+  detail?: string
+  starts_at: string
+  ends_at: string
+  rounds?: number
 }
 
 export interface ApiIncident {

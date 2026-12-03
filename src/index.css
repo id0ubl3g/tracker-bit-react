@@ -645,3 +645,19 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .measure-lines .main .value { font-weight: 600; color: var(--text); }
 .chart-tip-entry .measure-lines { padding-left: calc(12px + 0.6rem); }
 .chart-tip-row .tip-name { min-width: 0; color: var(--text); }
+
+/* Pauses of TrackerBit itself (its network or it being off): hatched the other
+   way from maintenance, in a cool gray, since the site did nothing. */
+:root { --paused: #8b9ab8; --paused-rgb: 139, 154, 184; }
+.timeline-cell.status-paused { background: repeating-linear-gradient(-45deg, rgba(var(--paused-rgb), 0.7) 0 2px, rgba(var(--paused-rgb), 0.14) 2px 5px); }
+.pause-band { fill: rgba(var(--paused-rgb), 0.08); }
+.pause-band.compact { fill: rgba(var(--paused-rgb), 0.16); }
+.pause-hatch-line { stroke: rgba(var(--paused-rgb), 0.34); stroke-width: 2.5; }
+.tip-incident.status-paused { border-color: var(--paused); }
+.tip-count.status-paused { color: var(--paused); }
+
+/* A slice with a peak keeps its color and gets an orange mark on top, as the
+   peaks of the chart. */
+.timeline-cell.has-peak { position: relative; }
+.timeline-cell.has-peak::after { content: ''; position: absolute; left: 50%; top: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--warning); }
+.provider-tag { color: var(--muted); font-size: 0.72rem; }

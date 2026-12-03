@@ -1,4 +1,4 @@
-import type { Check, CheckRange, Monitor, MonitorStatus } from '../types'
+import type { Check, CheckHistory, CheckRange, Monitor, MonitorStatus } from '../types'
 
 export const SLOW_RESPONSE_MS = 1500
 
@@ -92,12 +92,15 @@ const SEVERITY: Record<MonitorStatus, number> = { unknown: 0, maintenance: 0.5, 
 export interface Bucket {
   start: number
   end: number
-  status: MonitorStatus | null
+  // paused: no check in the slice because TrackerBit itself was not checking.
+  status: MonitorStatus | 'paused' | null
   count: number
   counts: Record<'online' | 'degraded' | 'offline' | 'maintenance', number>
+  // The highest peak of the slice, by the same rule as the chart.
+  peak: Check | null
 }
 
-export function buckets(checks: Check[], from: number, to: number, size: number, windows?: MaintenanceWindow[]): Bucket[] {
+export function buckets(checks: Check[], from: number, to: number, size: number, windows?: MaintenanceWindow[], pauses?: MaintenanceWindow[], peaks?: Set<string>): Bucket[] {
   const step = (to - from) / size
   const result: Bucket[] = Array.from({ length: size }, (_, i) => ({
     start: from + i * step,
@@ -105,6 +108,7 @@ export function buckets(checks: Check[], from: number, to: number, size: number,
     status: null,
     count: 0,
     counts: { online: 0, degraded: 0, offline: 0, maintenance: 0 },
+    peak: null,
   }))
   for (const c of checks) {
     const t = new Date(c.checked_at).getTime()
@@ -112,8 +116,12 @@ export function buckets(checks: Check[], from: number, to: number, size: number,
     const bucket = result[index]
     bucket.count += 1
     if (c.status === 'online' || c.status === 'degraded' || c.status === 'offline' || c.status === 'maintenance') bucket.counts[c.status] += 1
-    if (!bucket.status || SEVERITY[c.status] > SEVERITY[bucket.status]) bucket.status = c.status
+    if (!bucket.status || bucket.status === 'paused' || SEVERITY[c.status] > SEVERITY[bucket.status]) bucket.status = c.status
+    if (peaks?.has(c.id) && (!bucket.peak || c.response_time > bucket.peak.response_time)) bucket.peak = c
   }
+  // An empty slice in a pause shows the pause, so it is not read as missing
+  // data from the site.
+  for (const bucket of result) if (bucket.count === 0 && windowAt(pauses, bucket.start, bucket.end)) bucket.status = 'paused'
   // A slice that touches a maintenance window shows the window, even when it
   // also holds checks from just before or after it.
   for (const bucket of result) if (windowAt(windows, bucket.start, bucket.end)) bucket.status = 'maintenance'
@@ -160,6 +168,13 @@ export interface MaintenanceWindow {
   start: number
   end: number
   reason?: string
+  // For a pause of TrackerBit: why it stopped checking.
+  kind?: 'network' | 'stopped'
+}
+
+// The pauses of a check history, as windows to draw.
+export function pauseWindows(history: CheckHistory | null): MaintenanceWindow[] {
+  return (history?.pauses ?? []).map((p) => ({ start: new Date(p.starts_at).getTime(), end: new Date(p.ends_at).getTime(), reason: p.detail, kind: p.reason }))
 }
 
 export function windowAt(windows: MaintenanceWindow[] | undefined, start: number, end: number): MaintenanceWindow | null {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } 
 import { createPortal } from 'react-dom'
 import SeriesMark from '../SeriesMark'
 import { useElementSize } from '../../hooks/useElementSize'
-import { formatDateTime, formatMs, STATUS_LABELS } from '../../lib/format'
+import { formatDateTime, formatMs, formatPausePeriod, pauseLabel, STATUS_LABELS } from '../../lib/format'
 import MeasureLines from '../MeasureLines'
 import { describeIncident, incidentAt, incidentDetail, incidents, type Incident } from '../../lib/incidents'
 import { formatTick, maintenanceRanges, type MaintenanceWindow, medianResponse, peakIds, RANGE_TICK_STEP, SLOW_RESPONSE_MS, tickRangeFor } from '../../lib/metrics'
@@ -29,9 +29,13 @@ interface Props {
   onHighlight?: (id: string | null) => void
   emptyLabel?: string
   emphasis?: 'offline' | 'degraded'
+  // Periods TrackerBit itself did not check, the same for every series.
+  pauses?: MaintenanceWindow[]
 }
 
 const MIN_BAND_PX = 3
+// More than this without a check (two and a half rounds) cuts the line.
+const GAP_BREAK_MS = 150_000
 // Checks in maintenance closer than this belong to the same window on the chart.
 const MAINTENANCE_GAP_MS = 5 * 60_000
 
@@ -82,7 +86,9 @@ const FOCUS_HEADROOM = 1.8
 const MIN_FOCUS_MS = 100
 const CLIP_TRIGGER = 1.3
 const MIN_POINTS_TO_CLIP = 10
-const CLIP_LABEL_SPACING = 64
+const CLIP_LABEL_CHAR_PX = 6.5
+const CLIP_LABEL_GAP = 6
+const CLIP_MARK_HALF = 4
 const COMPACT_MARGIN = { top: 6, right: 3, bottom: 4, left: 3 }
 const FULL_BUCKET_PX = 4
 const COMPACT_BUCKET_PX = 3
@@ -146,8 +152,15 @@ function prepare(s: LatencySeries, from: number, to: number, bucketCount: number
   const failures: number[] = []
   const points: Point[] = []
   let current: Point[] = []
+  let previousLast: number | null = null
   for (const index of [...buckets.keys()].sort((a, b) => a - b)) {
     const b = buckets.get(index) as Bucket
+    // Missing checks cut the line instead of joining the points around them.
+    if (previousLast !== null && b.first - previousLast > GAP_BREAK_MS && current.length) {
+      segments.push(current)
+      current = []
+    }
+    previousLast = b.last
     if (b.offline > 0) failures.push(b.count > 0 ? (b.first + b.last) / 2 : b.first)
     if (b.count === 0) {
       if (current.length) segments.push(current)
@@ -233,7 +246,7 @@ function peakReason(value: number, median: number | null, slowMs = SLOW_RESPONSE
   return `${formatMs(value)} é ${times}× o normal deste monitor (normal: ${formatMs(median)})`
 }
 
-export default function LatencyChart({ series, from, to, range, height, compact = false, highlightId, onHighlight, emptyLabel, emphasis }: Props) {
+export default function LatencyChart({ series, from, to, range, height, compact = false, highlightId, onHighlight, emptyLabel, emphasis, pauses = [] }: Props) {
   const { ref, width } = useElementSize<HTMLDivElement>()
   const tipRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<HTMLDivElement | null>(null)
@@ -288,11 +301,20 @@ export default function LatencyChart({ series, from, to, range, height, compact 
     }
     clippedPeaks.sort((a, b) => a.x - b.x)
   }
-  let lastLabelX = -Infinity
-  const labeledPeaks = clippedPeaks.map((c) => {
-    const labeled = !compact && c.x - lastLabelX > CLIP_LABEL_SPACING
-    if (labeled) lastLabelX = c.x
-    return { ...c, labeled }
+  // A label sits to the right of its ▲, or to the left near the right edge, and
+  // only where it covers no other ▲ and no earlier label.
+  const plotRight = margin.left + innerWidth
+  let lastLabelEnd = -Infinity
+  const labeledPeaks = clippedPeaks.map((c, i) => {
+    if (compact) return { ...c, labeled: false, anchor: 'start' as const }
+    const span = formatMs(c.value).length * CLIP_LABEL_CHAR_PX + CLIP_LABEL_GAP
+    const left = c.x + span > plotRight
+    const from = left ? c.x - span : c.x - CLIP_MARK_HALF
+    const until = left ? c.x + CLIP_MARK_HALF : c.x + span
+    const covers = clippedPeaks.some((o, j) => j !== i && o.x + CLIP_MARK_HALF >= from && o.x - CLIP_MARK_HALF <= until)
+    const labeled = !covers && from > lastLabelEnd + CLIP_LABEL_GAP
+    if (labeled) lastLabelEnd = until
+    return { ...c, labeled, anchor: left ? ('end' as const) : ('start' as const) }
   })
   const baseline = margin.top + innerHeight
 
@@ -303,7 +325,9 @@ export default function LatencyChart({ series, from, to, range, height, compact 
 
   const hoverRows: HoverRow[] = []
   let snappedTime: number | null = null
-  if (hoverTime !== null) {
+  const hoverPause = hoverTime !== null ? (pauses.find((w) => w.start <= hoverTime && w.end >= hoverTime) ?? null) : null
+  // Inside a pause there was no check: the tooltip only says why.
+  if (hoverTime !== null && !hoverPause) {
     const tolerance = Math.max((to - from) / 60, ((to - from) / bucketCount) * 2)
     let best = Infinity
     for (const s of prepared) {
@@ -358,10 +382,17 @@ export default function LatencyChart({ series, from, to, range, height, compact 
     setHoverTime(from + ((px - margin.left) / innerWidth) * (to - from))
   }
 
-  const tooltipLeft = snappedTime !== null ? x(snappedTime) : 0
-  const tipBody = snappedTime !== null && (
+  const tooltipLeft = snappedTime !== null ? x(snappedTime) : hoverPause && hoverTime !== null ? x(hoverTime) : 0
+  const showTip = (snappedTime !== null && hoverRows.length > 0) || hoverPause !== null
+  const tipBody = showTip && (
     <>
-      <span className="chart-tip-time">{formatDateTime(new Date(snappedTime).toISOString())}</span>
+      {snappedTime !== null && <span className="chart-tip-time">{formatDateTime(new Date(snappedTime).toISOString())}</span>}
+      {hoverPause && (
+        <span className="tip-incident status-paused">
+          {pauseLabel(hoverPause)} · {formatPausePeriod(hoverPause)}
+          <small>Verificações pausadas: não conta como queda nem instabilidade.</small>
+        </span>
+      )}
       {hoverRows.map((r) => (
         <span key={r.series.id} className="chart-tip-entry">
           <span className="chart-tip-row">
@@ -461,6 +492,32 @@ export default function LatencyChart({ series, from, to, range, height, compact 
                 }),
             )}
 
+          {!compact && pauses.length > 0 && (
+            <defs>
+              <pattern id="pause-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <line x1="0" y1="0" x2="0" y2="6" className="pause-hatch-line" />
+              </pattern>
+            </defs>
+          )}
+          {pauses
+            .filter((w) => w.end >= from && w.start <= to)
+            .map((w) => {
+              const x1 = x(Math.max(w.start, from))
+              const x2 = x(Math.min(w.end, to))
+              const bandWidth = Math.max(MIN_BAND_PX, x2 - x1)
+              return (
+                <rect
+                  key={`pause-${w.start}`}
+                  x={x1 - (bandWidth - (x2 - x1)) / 2}
+                  y={margin.top}
+                  width={bandWidth}
+                  height={innerHeight}
+                  className={`pause-band${compact ? ' compact' : ''}`}
+                  style={{ fill: compact ? undefined : 'url(#pause-hatch)' }}
+                />
+              )
+            })}
+
           {emphasis &&
             prepared.flatMap((s) =>
               s.incidents
@@ -501,7 +558,7 @@ export default function LatencyChart({ series, from, to, range, height, compact 
             <g key={c.id} className="clipped-peak">
               <path d={`M${c.x - 4},${margin.top + 7} L${c.x},${margin.top + 1} L${c.x + 4},${margin.top + 7} Z`} className="mark-clipped" />
               {c.labeled && (
-                <text x={c.x + 6} y={margin.top + 7} className="clip-label">
+                <text x={c.anchor === 'end' ? c.x - CLIP_LABEL_GAP : c.x + CLIP_LABEL_GAP} y={margin.top + 7} className="clip-label" textAnchor={c.anchor}>
                   {formatMs(c.value)}
                 </text>
               )}
@@ -532,13 +589,13 @@ export default function LatencyChart({ series, from, to, range, height, compact 
         </div>
       )}
 
-      {snappedTime !== null && hoverRows.length > 0 && !compact && (
+      {showTip && !compact && (
         <div ref={tipRef} className={`chart-tip${tooltipLeft > width / 2 ? ' left' : ''}`} style={{ left: tooltipLeft }}>
           {tipBody}
         </div>
       )}
 
-      {snappedTime !== null && hoverRows.length > 0 && compact && svgBox &&
+      {showTip && compact && svgBox &&
         createPortal(
           <div className="chart-tip floating" style={{ left: svgBox.left + tooltipLeft, top: svgBox.top - 8 }}>
             {tipBody}

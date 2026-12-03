@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import ProtocolTag from './ProtocolTag'
 import PeriodSelector from './PeriodSelector'
@@ -11,7 +11,7 @@ import { useMaintenanceWindows } from '../hooks/useMaintenanceWindows'
 import { useElementSize } from '../hooks/useElementSize'
 import { describeTimings, formatDateTime, formatDuration, formatMs, METRIC_LABELS, monitorMetric, otherMeasures, TYPE_LABELS } from '../lib/format'
 import { incidentDuration, incidents, overlapDuration } from '../lib/incidents'
-import { historyStart, latencyStats, slowLimit, uptime } from '../lib/metrics'
+import { historyStart, latencyStats, pauseWindows, slowLimit, uptime } from '../lib/metrics'
 import { DEFAULT_PERIOD, periodKey, tickRange, type Period } from '../lib/period'
 import type { Check, Monitor } from '../types'
 
@@ -62,6 +62,7 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
   const up = uptime(allChecks)
   const from = historyStart(history)
   const to = history ? new Date(history.to).getTime() : Date.now()
+  const pauses = useMemo(() => pauseWindows(history), [history])
   const slowMs = slowLimit(monitor)
   const series = [{ id: monitor.id, name: monitor.name, checks, color, slowMs, metric: monitorMetric(monitor), maintenance: maintenanceWindows.get(monitor.id) }]
   const filterInfo = STATUS_FILTERS.find((f) => f.value === statusFilter) ?? STATUS_FILTERS[0]
@@ -166,6 +167,7 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
                       height={chartBox.height}
                       emphasis={statusFilter === 'all' ? undefined : statusFilter}
                       emptyLabel="Nenhuma verificação neste período ainda"
+                      pauses={pauses}
                     />
                   )}
                 </div>
@@ -173,7 +175,7 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
 
               <section className="modal-section">
                 <h3 className="modal-section-title">Availability Timeline</h3>
-                <AvailabilityTimeline rows={series} from={from} to={to} showNames={false} showUptime={!filtered} emptyLabel={filterInfo.emptyBucket} />
+                <AvailabilityTimeline rows={series} from={from} to={to} showNames={false} showUptime={!filtered} emptyLabel={filterInfo.emptyBucket} pauses={pauses} />
               </section>
             </>
           ) : (

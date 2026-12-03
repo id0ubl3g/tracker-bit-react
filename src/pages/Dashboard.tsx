@@ -17,7 +17,7 @@ import { useHistoryModal } from '../hooks/useHistoryModal'
 import { seriesColors } from '../lib/colors'
 import { useMonitors } from '../hooks/useMonitors'
 import { formatDateTime, formatMs, formatRelative, formatResponseTime, maintenanceTooltip, monitorMetric } from '../lib/format'
-import { groupByMonitor, historyStart, lateDataStart, latencyStats, PEAK_RULE, slowLimit, uptime, type MaintenanceWindow } from '../lib/metrics'
+import { groupByMonitor, historyStart, lateDataStart, latencyStats, pauseWindows, PEAK_RULE, slowLimit, uptime, type MaintenanceWindow } from '../lib/metrics'
 import { DEFAULT_PERIOD, tickRange, type Period } from '../lib/period'
 import type { Check, CheckRange, Monitor, MonitorStatus } from '../types'
 
@@ -50,6 +50,7 @@ export default function Dashboard() {
   )
   const visible = selected === ALL ? ordered : ordered.filter((m) => m.id === selected)
   const grouped = useMemo(() => groupByMonitor(history?.checks ?? []), [history])
+  const pauses = useMemo(() => pauseWindows(history), [history])
   const colors = useMemo(() => seriesColors(monitors), [monitors])
   const series: LatencySeries[] = visible.map((m) => ({ id: m.id, name: m.name, checks: grouped.get(m.id) ?? [], color: colors.get(m.id), slowMs: slowLimit(m), metric: monitorMetric(m), maintenance: maintenanceWindows.get(m.id) }))
   const from = historyStart(history)
@@ -155,6 +156,7 @@ export default function Dashboard() {
                   highlightId={highlight}
                   onHighlight={setHighlight}
                   emptyLabel="Nenhuma verificação neste período ainda"
+                  pauses={pauses}
                 />
               )}
             </div>
@@ -178,6 +180,7 @@ export default function Dashboard() {
                 onOpenHistory={() => historyModal.open(m.id)}
                 checks={grouped.get(m.id) ?? []}
                 maintenance={maintenanceWindows.get(m.id)}
+                pauses={pauses}
                 from={from}
                 to={to}
                 range={range}
@@ -201,9 +204,10 @@ interface CardProps {
   dimmed: boolean
   color?: string
   maintenance?: MaintenanceWindow[]
+  pauses?: MaintenanceWindow[]
 }
 
-function PerformanceCard({ monitor: m, checks, from, to, range, onOpenHistory, dimmed, color, maintenance }: CardProps) {
+function PerformanceCard({ monitor: m, checks, from, to, range, onOpenHistory, dimmed, color, maintenance, pauses }: CardProps) {
   const stats = latencyStats(checks)
   const up = uptime(checks)
   const series = [{ id: m.id, name: m.name, checks, color, slowMs: slowLimit(m), metric: monitorMetric(m), maintenance }]
@@ -243,7 +247,7 @@ function PerformanceCard({ monitor: m, checks, from, to, range, onOpenHistory, d
           </div>
         </dl>
         <div className="perf-chart">
-          <LatencyChart series={series} from={from} to={to} range={range} height={66} compact emptyLabel="Sem verificações" />
+          <LatencyChart series={series} from={from} to={to} range={range} height={66} compact emptyLabel="Sem verificações" pauses={pauses} />
         </div>
       </div>
     </article>

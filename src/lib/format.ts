@@ -1,4 +1,5 @@
 import type { Maintenance, Measures, Monitor, MonitorStatus, MonitorType, ResponseMetric } from '../types'
+import type { MaintenanceWindow } from './metrics'
 
 export const STATUS_LABELS: Record<MonitorStatus, string> = {
   online: 'Online',
@@ -114,4 +115,20 @@ const shortFormatter = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month:
 
 export function formatShort(value: number | string): string {
   return shortFormatter.format(new Date(value))
+}
+
+// What a pause of TrackerBit was: its network failed or it was not running.
+export function pauseLabel(pause: MaintenanceWindow): string {
+  return pause.kind === 'stopped' ? 'TrackerBit desligado' : 'Rede do TrackerBit com problema'
+}
+
+export function formatPausePeriod(pause: MaintenanceWindow): string {
+  const sameDay = new Date(pause.start).toDateString() === new Date(pause.end).toDateString()
+  return sameDay ? `${formatShort(pause.start)}–${timeFormatter.format(pause.end)}` : `${formatShort(pause.start)} → ${formatShort(pause.end)}`
+}
+
+// The provider shown for a monitor: the one written by the user, else the
+// detected one.
+export function monitorProvider(monitor: Monitor): string | null {
+  return monitor.provider || monitor.detected_provider || null
 }
