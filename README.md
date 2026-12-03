@@ -5,7 +5,7 @@
 <div align="center">
   <img src=".github/satellite-logo.png" alt="Satellite Logo" width="130">
   <h1><b>TrackerBit React</b></h1>
-  <p>React dashboard to follow the availability of websites, domains, subdomains and APIs monitored by the TrackerBit Gin API.</p>
+  <p>React dashboard to follow the availability of websites, domains, subdomains and APIs monitored.</p>
   <p>
     <img src="https://img.shields.io/github/last-commit/id0ubl3g/tracker-bit-react?style=flat&logo=git&logoColor=white&color=0080ff" alt="Last Commit">
     <img src="https://img.shields.io/github/languages/top/id0ubl3g/tracker-bit-react?style=flat&color=0080ff" alt="Top Language">
