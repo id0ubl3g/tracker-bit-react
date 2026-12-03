@@ -162,6 +162,7 @@ The wrench icon opens the maintenance windows of the monitor. A window covers on
   │   │   │   ├── AvailabilityTimeline.tsx
   │   │   │   └── LatencyChart.tsx
   │   │   ├── CardPager.tsx
+  │   │   ├── LearningTag.tsx
   │   │   ├── MaintenanceModal.tsx
   │   │   ├── MeasureLines.tsx
   │   │   ├── MonitorFormModal.tsx
@@ -295,7 +296,7 @@ To see the pages with a long history right away, the API has a seed that fills a
 
 A peak can come from the site or from the network of TrackerBit. A high **Servidor** with a normal **Rede** comes from the site. When several sites on different providers slow down at the same time, the cause is TrackerBit: the API discards that round and the chart shows a pause instead.
 
-A check is **Instável** when the **Servidor** time is above the limit of the monitor. Unless the form sets one, it comes from the history: 3 times the normal time of the last 7 days and at least 300 ms above it, up to 1.500 ms, so a site that answers in 25 ms is **Instável** above 325 ms. In its first 3 days a monitor is learning: its limit starts at 1.500 ms and eases down to that value. A monitor is **Instável** only when 3 of its last 5 checks are above the limit, so a lone peak shows on the charts without an alert. The **Instabilidade** page shows the limits of all monitors and which are still learning. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
+A check is **Instável** when the **Servidor** time is above the limit of the monitor. Unless the form sets one, it comes from the history: 3 times the normal time of the last 7 days and at least 300 ms above it, up to 1.500 ms, so a site that answers in 25 ms is **Instável** above 325 ms. In its first 3 days a monitor is learning: its limit starts at 1.500 ms and eases down to that value. A learning monitor carries an **Aprendendo** tag with its progress on the **Monitores** page and in the **Monitor Performance** cards, and its history explains the limit now and the one it is going to, counts the checks of the period above that one, which do not count yet, and draws it as a dashed line on the chart. A monitor is **Instável** only when 3 of its last 5 checks are above the limit, so a lone peak shows on the charts without an alert. The **Instabilidade** page shows the limits of all monitors and which are still learning. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
 
 ## License
 
