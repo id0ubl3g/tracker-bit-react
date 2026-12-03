@@ -137,5 +137,14 @@ export interface IncidentList {
   from: string
   to: string
   truncated: boolean
+  summary?: IncidentSummary
   incidents: ApiIncident[]
+}
+
+// Counts every incident of the period, whatever the page limit.
+export interface IncidentSummary {
+  outages: { open: number; resolved: number }
+  // An instability is an alert, not something resolved: it is told by whether
+  // it is going on, how often it started and how long it lasted.
+  instability: { active: number; stabilizing: number; alerts: number; unstable_ms: number }
 }

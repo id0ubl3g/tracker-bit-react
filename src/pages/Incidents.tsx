@@ -18,7 +18,8 @@ const DEFAULT_INCIDENTS_PERIOD: Period = { kind: 'range', range: '7d' }
 const RANKING_SIZE = 5
 const MIN_INCIDENTS_FOR_PATTERN = 3
 
-type StateFilter = 'open' | 'resolved'
+// Falls are open or resolved; an instability is an alert, going on now or not.
+type StateFilter = 'open' | 'resolved' | 'all'
 export type IncidentKind = 'offline' | 'degraded'
 
 const KIND_TEXT = {
@@ -33,9 +34,9 @@ const KIND_TEXT = {
   },
   degraded: {
     title: 'Instabilidade',
-    one: 'episódio',
-    many: 'episódios',
-    feedLabel: 'Episódios de instabilidade',
+    one: 'alerta',
+    many: 'alertas',
+    feedLabel: 'Alertas de instabilidade',
     allClear: 'Desempenho normal',
     empty: 'Nenhuma instabilidade no período. Todas as respostas ficaram abaixo do limite de cada monitor.',
     lanesLabel: 'Instabilidade por monitor ao longo do período',
@@ -127,7 +128,14 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
 
   const open = rows.filter((r) => r.end === null)
   const resolved = rows.filter((r) => r.end !== null)
-  const totalTime = rows.reduce((acc, r) => acc + overlapDuration(r, from, to), 0)
+  const stabilizing = open.filter((r) => r.recoveringSince !== null).length
+  // Alerts are the instabilities that started in the period.
+  const alerts = rows.filter((r) => r.start >= from)
+  const instability = list?.summary?.instability
+  const totalTime = !isOffline && instability ? instability.unstable_ms : rows.reduce((acc, r) => acc + overlapDuration(r, from, to), 0)
+  const alertCount = instability?.alerts ?? alerts.length
+  // The page is shared by both kinds: a tab of the other kind maps to its peer.
+  const filter: StateFilter = isOffline ? (stateFilter === 'all' ? 'resolved' : stateFilter) : stateFilter === 'resolved' ? 'all' : stateFilter
   const mttr = resolved.length ? resolved.reduce((acc, r) => acc + incidentDuration(r), 0) / resolved.length : null
   const longest = rows.reduce<Row | null>((acc, r) => (!acc || incidentDuration(r) > incidentDuration(acc) ? r : acc), null)
   const shortest = rows.reduce<Row | null>((acc, r) => (!acc || incidentDuration(r) < incidentDuration(acc) ? r : acc), null)
@@ -160,7 +168,7 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
 
   const visible = rows.filter(
     (r) =>
-      (stateFilter === 'open' ? r.end === null : r.end !== null) &&
+      (filter === 'open' ? r.end === null : filter === 'all' ? r.start >= from : r.end !== null) &&
       (!monitorFilter || r.monitorId === monitorFilter),
   )
   const groups: { day: string; items: Row[] }[] = []
@@ -197,7 +205,7 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                     isOffline
                       ? `${r.monitorName} offline há ${formatDuration(Date.now() - r.start)}${r.error ? ` (${r.error})` : ''}`
                       : r.recoveringSince !== null
-                        ? `${r.monitorName} estabilizando desde ${timeFormatter.format(r.recoveringSince)}, resolve às ${timeFormatter.format(r.recoveringSince + INSTABILITY_RECOVERY_MS)} se continuar normal`
+                        ? `${r.monitorName} estabilizando desde ${timeFormatter.format(r.recoveringSince)}, encerra às ${timeFormatter.format(r.recoveringSince + INSTABILITY_RECOVERY_MS)} se continuar normal`
                         : `${r.monitorName} lento há ${formatDuration(Date.now() - r.start)}, até ${formatMs(r.maxMs)}`,
                   )
                   .join(' · ')}
@@ -210,7 +218,7 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                 {loading && !list
                   ? 'Carregando…'
                   : rows[0]?.end
-                    ? `${isOffline ? 'Último incidente resolvido' : 'Último episódio resolvido'} há ${formatDuration(Date.now() - rows[0].end)}: ${rows[0].monitorName}`
+                    ? `${isOffline ? 'Último incidente resolvido' : 'Último alerta encerrado'} há ${formatDuration(Date.now() - rows[0].end)}: ${rows[0].monitorName}`
                     : `Nenhum ${text.one} no período`}
               </span>
             </>
@@ -238,18 +246,22 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
         <section className="incident-feed" aria-label={text.feedLabel}>
           <header className="feed-head">
             <div className="feed-tabs" role="tablist">
-              {(
-                [
-                  ['open', 'Em andamento', open.length],
-                  ['resolved', 'Resolvidos', resolved.length],
-                ] as const
+              {(isOffline
+                ? ([
+                    ['open', 'Em andamento', open.length],
+                    ['resolved', 'Resolvidos', resolved.length],
+                  ] as const)
+                : ([
+                    ['open', 'Agora', open.length],
+                    ['all', 'Alertas', alerts.length],
+                  ] as const)
               ).map(([value, label, count]) => (
                 <button
                   key={value}
                   type="button"
                   role="tab"
-                  aria-selected={stateFilter === value}
-                  className={stateFilter === value ? 'active' : ''}
+                  aria-selected={filter === value}
+                  className={filter === value ? 'active' : ''}
                   onClick={() => setStateFilter(value)}
                 >
                   {label} <span className="tab-count">{count}</span>
@@ -272,8 +284,10 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                 <p>
                   {loading && !list
                     ? 'Carregando…'
-                    : stateFilter === 'open' && !monitorFilter
-                      ? `Nenhum ${text.one} em andamento agora.`
+                    : filter === 'open' && !monitorFilter
+                      ? isOffline
+                        ? `Nenhum ${text.one} em andamento agora.`
+                        : 'Nenhum monitor instável agora.'
                       : rows.length === 0
                         ? text.empty
                         : `Nenhum ${text.one} com esses filtros.`}
@@ -309,11 +323,11 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                                 className={`incident-state ${r.end !== null ? 'done' : r.recoveringSince !== null ? 'recovering' : `live tone-${r.status}`}`}
                                 title={
                                   r.end === null && r.recoveringSince !== null
-                                    ? `Respondendo normal desde ${timeFormatter.format(r.recoveringSince)}. Vira resolvido às ${timeFormatter.format(r.recoveringSince + INSTABILITY_RECOVERY_MS)} se não ficar lento de novo.`
+                                    ? `Respondendo normal desde ${timeFormatter.format(r.recoveringSince)}. Encerra às ${timeFormatter.format(r.recoveringSince + INSTABILITY_RECOVERY_MS)} se não ficar lento de novo.`
                                     : undefined
                                 }
                               >
-                                {r.end !== null ? 'Resolvido' : r.recoveringSince !== null ? 'Estabilizando' : 'Em andamento'}
+                                {r.end !== null ? (isOffline ? 'Resolvido' : 'Encerrado') : r.recoveringSince !== null ? 'Estabilizando' : 'Em andamento'}
                               </span>
                               <span className="incident-time">
                                 {timeFormatter.format(r.start)} →{' '}
@@ -355,13 +369,27 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                 <>
                   <h4 className="side-group-title">Volume</h4>
                   <dl className="side-stats">
-                    <Stat label={isOffline ? 'Incidentes' : 'Episódios'} value={String(rows.length)} />
-                    <Stat label="Em andamento" value={String(open.length)} tone={open.length ? kind : undefined} />
+                    {isOffline ? (
+                      <>
+                        <Stat label="Incidentes" value={String(rows.length)} />
+                        <Stat label="Em andamento" value={String(open.length)} tone={open.length ? kind : undefined} />
+                      </>
+                    ) : (
+                      <>
+                        <Stat label="Alertas" value={String(alertCount)} title="Quantas vezes um monitor ficou instável no período" />
+                        <Stat
+                          label="Instável agora"
+                          value={String(open.length)}
+                          hint={stabilizing ? `${stabilizing} estabilizando` : undefined}
+                          tone={open.length ? kind : undefined}
+                        />
+                      </>
+                    )}
                     <Stat label="Monitores afetados" value={`${affectedMonitors} de ${monitors.length}`} />
                     <Stat
                       label={isOffline ? 'Verificações com falha' : 'Verificações lentas'}
                       value={String(badChecks)}
-                      title={isOffline ? 'Soma das verificações offline dentro dos incidentes' : 'Soma das verificações acima do limite dentro dos episódios'}
+                      title={isOffline ? 'Soma das verificações offline dentro dos incidentes' : 'Soma das verificações acima do limite dentro dos alertas'}
                     />
                   </dl>
                   <h4 className="side-group-title">Tempo</h4>
@@ -378,10 +406,10 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                     <Stat
                       label={isOffline ? 'Recuperação média' : 'Duração média'}
                       value={mttr === null ? '—' : formatDuration(mttr)}
-                      title={isOffline ? 'Tempo médio entre o início e o fim dos incidentes resolvidos (MTTR)' : 'Tempo médio dos episódios já normalizados'}
+                      title={isOffline ? 'Tempo médio entre o início e o fim dos incidentes resolvidos (MTTR)' : 'Tempo médio dos alertas já encerrados'}
                     />
                     <Stat
-                      label={isOffline ? 'Intervalo entre incidentes' : 'Intervalo entre episódios'}
+                      label={isOffline ? 'Intervalo entre incidentes' : 'Intervalo entre alertas'}
                       value={mtbf === null ? '—' : formatDuration(mtbf)}
                       hint="por monitor, em média"
                       title={`Tempo monitorado dividido pelo número de ${text.many}`}
@@ -393,7 +421,7 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                     <>
                       <h4 className="side-group-title">Respostas</h4>
                       <dl className="side-stats">
-                        <Stat label="Média nos episódios" value={avgSlow === null ? '—' : formatMs(avgSlow)} tone={avgSlow === null ? undefined : 'degraded'} />
+                        <Stat label="Média nos alertas" value={avgSlow === null ? '—' : formatMs(avgSlow)} tone={avgSlow === null ? undefined : 'degraded'} />
                         <Stat label="Pior resposta" value={worstResponse ? formatMs(worstResponse.maxMs) : '—'} hint={worstResponse?.monitorName} tone={worstResponse ? 'degraded' : undefined} />
                         <Stat
                           label="Limite"
