@@ -49,11 +49,13 @@ TrackerBit React is the web client of the [TrackerBit Gin API](https://github.co
 - **Dashboard** with the **Response Time** chart of every monitor in one place, a legend to show only one monitor, and the **Monitor Performance** cards with uptime, average, maximum and a small chart of each monitor
 - Period selector with **1h**, **6h**, **24h**, **7d**, **1 mês**, **2 meses** and more, up to 6 months, or any custom interval from the calendar. Changing it updates the chart and the availability timeline together
 - A chart scale that follows the normal behavior of the monitors: peaks above it are cut at the top and marked with ▲ and their value, failures are marked in red on the bottom line and maintenance windows appear as gray hatched bands
+- Pauses of TrackerBit itself, when its network failed or it was not running, drawn as a bluish gray band hatched the other way, with the reason on hover. The line is cut wherever checks are missing, instead of joining the points around the gap, so a pause is never read as a site going down
 - Tooltips with the time, the monitor name and its color mark, and the **Servidor** and **Rede** measures on separate lines, with the exact value of each check. The tooltip does not follow the pointer into it, and scrolls with the mouse wheel when it holds more than fits
 - **Monitores** table with no horizontal scroll: name, URL with the HTTPS tag, type, status, response time with the server and network measures, last check and four actions (**Histórico**, **Editar**, **Manutenção** and **Excluir**)
 - Drag and drop, or the arrows, to change the order of the monitors, the same order used in every page and chart
 - Monitor types **Site**, **API**, **DNS**, **Ping** and **Porta**, detected from the address or picked by hand, each with its own color, the main measure (**Servidor** by default) and its own slow limit
-- History of each monitor with uptime, average, minimum, maximum and P95, its chart, the **Availability Timeline** and the list of every check, filtered by incidents or instability
+- History of each monitor with uptime, average, minimum, maximum and P95, its chart, the **Availability Timeline** and the list of every check, filtered by incidents or instability. Squares with a peak get an orange mark on top, and their tooltip shows the peak, its time and how far it is from the normal of the monitor
+- The provider of each monitor (Hostinger, Cloudflare, Google Cloud…), detected by the API from the answer of the site or written in the form, shown under the type on the **Monitores** page
 - Maintenance windows for one or more monitors, started now or scheduled, for a fixed length, until a date or until ended by hand. Monitors are not checked during a window, two windows of the same monitor cannot overlap, and the reason appears when hovering the monitor
 - **Incidentes** and **Instabilidade** pages with a timeline per monitor, the open and resolved episodes grouped by day, and a summary with availability, time down, mean recovery, the longest and shortest episodes, the most common error and the busiest hour
 - Badge on the sidebar with the number of monitors unstable right now
@@ -84,7 +86,7 @@ The **Monitores** page lists every monitor in the order chosen by dragging the h
 
 <!-- markdownlint-enable MD033 -->
 
-**Novo monitor** opens the form: name, type (or **Detectar automaticamente**), the address, the main measure, the slow limit and the color in the charts. The monitor is checked as soon as it is saved.
+**Novo monitor** opens the form: name, type (or **Detectar automaticamente**), the address, the main measure, the slow limit, the provider (optional, detected by the API when empty) and the color in the charts. The monitor is checked as soon as it is saved.
 
 <!-- markdownlint-disable MD033 -->
 
@@ -289,6 +291,8 @@ To see the pages with a long history right away, the API has a seed that fills a
 | ------- | ------- |
 | **Servidor** | From the request sent to the first byte of the answer, the time the server takes to answer. The main measure by default, shown in the charts and used for the slow limit |
 | **Rede** | The time to open the connection with the server, the network latency between TrackerBit and the site |
+
+A peak can come from the site or from the network of TrackerBit. A high **Servidor** with a normal **Rede** comes from the site. When several sites on different providers slow down at the same time, the cause is TrackerBit: the API discards that round and the chart shows a pause instead.
 
 A check is **Instável** when the main measure is above the limit of the monitor, 1.500 ms by default. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
 
