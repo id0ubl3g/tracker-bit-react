@@ -665,4 +665,6 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .history-meta .provider-tag { margin-top: 0; }
 .perf-title { display: flex; align-items: baseline; gap: 0.55rem; min-width: 0; }
 .perf-title .perf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.perf-title .provider-tag { margin-top: 0; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.perf-title .provider-tag { display: block; margin-top: 0; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.perf-title .provider-tag svg { vertical-align: -1px; margin-right: 0.3rem; }
+.perf-title .provider-dns { margin-left: 0.3rem; }
