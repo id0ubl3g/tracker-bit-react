@@ -53,9 +53,9 @@ TrackerBit React is the web client of the [TrackerBit Gin API](https://github.co
 - Tooltips with the time, the monitor name and its color mark, and the **Servidor** and **Rede** measures on separate lines, with the exact value of each check. The tooltip does not follow the pointer into it, and scrolls with the mouse wheel when it holds more than fits
 - **Monitores** table with no horizontal scroll: name, URL with the HTTPS tag, type, status, response time with the server and network measures, last check and four actions (**Histórico**, **Editar**, **Manutenção** and **Excluir**)
 - Drag and drop, or the arrows, to change the order of the monitors, the same order used in every page and chart
-- Monitor types **Site**, **API**, **DNS**, **Ping** and **Porta**, detected from the address or picked by hand, each with its own color, the main measure (**Servidor** by default) and its own slow limit
+- Monitor types **Site**, **API**, **DNS**, **Ping** and **Porta**, detected from the address or picked by hand, each with its own color and its own slow limit.
 - History of each monitor with uptime, average, minimum, maximum and P95, its chart, the **Availability Timeline** and the list of every check, filtered by incidents or instability. Squares with a peak get an orange mark on top, and their tooltip shows the peak, its time and how far it is from the normal of the monitor
-- The provider of each monitor (Hostinger, Cloudflare, Google Cloud…), detected by the API from the answer of the site or written in the form, shown under the type on the **Monitores** page
+- The provider of each monitor (Hostinger, Cloudflare, Google Cloud…), found by the API on its own from the answer of the site, with nothing to fill in, shown under the URL on the **Monitores** page, next to the name in the **Monitor Performance** cards and in the history of the monitor. Next to it comes who answers the DNS of the domain, as in **Google Cloud · DNS Hostinger** or **Hostinger · DNS Hostinger**
 - Maintenance windows for one or more monitors, started now or scheduled, for a fixed length, until a date or until ended by hand. Monitors are not checked during a window, two windows of the same monitor cannot overlap, and the reason appears when hovering the monitor
 - **Incidentes** and **Instabilidade** pages with a timeline per monitor, the open and resolved episodes grouped by day, and a summary with availability, time down, mean recovery, the longest and shortest episodes, the most common error and the busiest hour
 - Badge on the sidebar with the number of monitors unstable right now
@@ -76,7 +76,7 @@ The dashboard opens on the last 24 hours. The **Response Time** chart shows ever
 
 ## Monitors
 
-The **Monitores** page lists every monitor in the order chosen by dragging the handle or using the arrows. The response column shows the main measure and the network latency below it, and the status column shows **Online**, **Offline**, **Instável** or **Em manutenção**, with the end and the reason of the window.
+The **Monitores** page lists every monitor in the order chosen by dragging the handle or using the arrows. The response column shows the **Servidor** time and the network latency below it, and the status column shows **Online**, **Offline**, **Instável** or **Em manutenção**, with the end and the reason of the window.
 
 <!-- markdownlint-disable MD033 -->
 
@@ -86,12 +86,12 @@ The **Monitores** page lists every monitor in the order chosen by dragging the h
 
 <!-- markdownlint-enable MD033 -->
 
-**Novo monitor** opens the form: name, type (or **Detectar automaticamente**), the address, the main measure, the slow limit, the provider (optional, detected by the API when empty) and the color in the charts. The monitor is checked as soon as it is saved.
+**Novo monitor** opens the form: name, type (or **Detectar automaticamente**), the address, the slow limit and the color in the charts. The monitor is checked as soon as it is saved.
 
 <!-- markdownlint-disable MD033 -->
 
 <p align="center">
-  <img src=".github/monitor-form.png" alt="Novo monitor form with the name, the type on Detectar automaticamente, the site or URL, the main measure on Servidor, the slow limit of 1500 ms by default and the chart colors" width="100%">
+  <img src=".github/monitor-form.png" alt="Novo monitor form with the name, the type on Detectar automaticamente, the site or URL, the slow limit drawn from the history by default and the chart colors" width="100%">
 </p>
 
 <!-- markdownlint-enable MD033 -->
@@ -289,12 +289,12 @@ To see the pages with a long history right away, the API has a seed that fills a
 
 | Measure | Meaning |
 | ------- | ------- |
-| **Servidor** | From the request sent to the first byte of the answer, the time the server takes to answer. The main measure by default, shown in the charts and used for the slow limit |
+| **Servidor** | From the request sent to the first byte of the answer, the time the server takes to answer. The main measure, shown in the charts and used for the slow limit |
 | **Rede** | The time to open the connection with the server, the network latency between TrackerBit and the site |
 
 A peak can come from the site or from the network of TrackerBit. A high **Servidor** with a normal **Rede** comes from the site. When several sites on different providers slow down at the same time, the cause is TrackerBit: the API discards that round and the chart shows a pause instead.
 
-A check is **Instável** when the main measure is above the limit of the monitor, 1.500 ms by default. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
+A check is **Instável** when the **Servidor** time is above the limit of the monitor. Unless the form sets one, it comes from the history: 3 times the normal time of the last 7 days and at least 300 ms above it, up to 1.500 ms, so a site that answers in 25 ms is **Instável** above 325 ms. The **Instabilidade** page shows the limits of all monitors. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
 
 ## License
 
