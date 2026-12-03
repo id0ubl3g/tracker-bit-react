@@ -23,14 +23,6 @@ export const METRIC_LABELS: Record<ResponseMetric, string> = {
   latency: 'Latência de rede',
 }
 
-export const METRIC_HINTS: Record<ResponseMetric, string> = {
-  server: 'Do pedido enviado ao primeiro byte da resposta: o que o visitante sente navegando no site.',
-  first_visit: 'A requisição inteira do zero: DNS, conexão, TLS e servidor, como para quem chega pela primeira vez.',
-  latency: 'O tempo para abrir a conexão TCP: a latência da rede, como um ping.',
-}
-
-export const isWebType = (type: MonitorType | 'auto') => type === 'http' || type === 'api' || type === 'auto'
-
 export function monitorMetric(monitor: Pick<Monitor, 'type' | 'metric'>): ResponseMetric {
   if (monitor.type === 'ping' || monitor.type === 'port') return 'latency'
   return monitor.metric ?? 'server'

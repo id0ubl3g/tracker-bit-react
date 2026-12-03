@@ -46,7 +46,6 @@ export interface Monitor {
   slow_after_ms?: number
   redirects_to?: string
   metric?: ResponseMetric
-  provider?: string
   detected_provider?: string
   dns_provider?: string
   measures?: Measures
@@ -64,7 +63,6 @@ export interface CreateMonitorInput {
   color?: string
   slow_after_ms?: number
   metric?: ResponseMetric
-  provider?: string
 }
 
 export type UpdateMonitorInput = Partial<CreateMonitorInput>

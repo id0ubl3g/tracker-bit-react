@@ -3,8 +3,7 @@ import { Check, X } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { COLOR_CHOICES } from '../lib/colors'
 import { SLOW_RESPONSE_MS } from '../lib/metrics'
-import { isWebType, METRIC_HINTS, METRIC_LABELS, SHOWN_METRICS } from '../lib/format'
-import type { Monitor, MonitorTypeInput, ResponseMetric, UpdateMonitorInput } from '../types'
+import type { Monitor, MonitorTypeInput, UpdateMonitorInput } from '../types'
 
 interface Props {
   monitor?: Monitor
@@ -33,8 +32,6 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
   const [type, setType] = useState<MonitorTypeInput>(monitor?.type ?? 'auto')
   const [color, setColor] = useState(monitor?.color ?? '')
   const [slowAfter, setSlowAfter] = useState(monitor?.slow_after_ms ? String(monitor.slow_after_ms) : '')
-  const [provider, setProvider] = useState(monitor?.provider ?? '')
-  const [metric, setMetric] = useState<ResponseMetric>(monitor?.metric === 'latency' ? 'latency' : 'server')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -53,12 +50,12 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
     const slow_after_ms = slowAfter.trim() === '' ? 0 : Number(slowAfter)
     try {
       if (monitor) {
-        const changes: UpdateMonitorInput = { name, color, slow_after_ms, metric, provider }
+        const changes: UpdateMonitorInput = { name, color, slow_after_ms, metric: 'server' }
         if (url.trim() !== monitor.url) changes.url = url
         if (type !== monitor.type) changes.type = type
         onSaved(await api.updateMonitor(monitor.id, changes))
       } else {
-        onSaved(await api.createMonitor({ name, url, type, color, slow_after_ms, metric, provider }))
+        onSaved(await api.createMonitor({ name, url, type, color, slow_after_ms }))
       }
     } catch (err) {
       if (err instanceof ApiError && err.details) setFieldErrors(err.details)
@@ -119,22 +116,6 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
             {fieldErrors.url && <small className="field-error">{fieldErrors.url}</small>}
           </label>
 
-          {isWebType(type) && (
-            <label className="field">
-              <span>Número principal</span>
-              <select value={metric} onChange={(e) => setMetric(e.target.value as ResponseMetric)}>
-                {SHOWN_METRICS.map((m) => (
-                  <option key={m} value={m}>
-                    {METRIC_LABELS[m]}
-                    {m === 'server' ? ' (padrão)' : ''}
-                  </option>
-                ))}
-              </select>
-              <small className="muted">{METRIC_HINTS[metric]} É o tempo mostrado nos gráficos e o que decide quando o monitor fica instável.</small>
-              {fieldErrors.metric && <small className="field-error">{fieldErrors.metric}</small>}
-            </label>
-          )}
-
           {type !== 'dns' && (
             <label className="field">
               <span>Instável acima de (ms)</span>
@@ -152,22 +133,6 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
               {fieldErrors.slow_after_ms && <small className="field-error">{fieldErrors.slow_after_ms}</small>}
             </label>
           )}
-
-          <label className="field">
-            <span>Provedor ou hospedagem (opcional)</span>
-            <input
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              placeholder={monitor?.detected_provider ? `Detectado: ${monitor.detected_provider}` : 'Ex.: Hostinger, Google Cloud, AWS'}
-              maxLength={60}
-            />
-            <small className="muted">
-              {monitor?.detected_provider
-                ? `As verificações identificaram ${monitor.detected_provider}. Escreva outro só se quiser nomear de outro jeito, por exemplo a hospedagem por trás de uma CDN.`
-                : 'Vazio: o TrackerBit tenta identificar pela resposta do site. Serve para separar a lentidão de um provedor da lentidão da rede do próprio TrackerBit.'}
-            </small>
-            {fieldErrors.provider && <small className="field-error">{fieldErrors.provider}</small>}
-          </label>
 
           <fieldset className="field color-field">
             <legend>Cor no gráfico</legend>
