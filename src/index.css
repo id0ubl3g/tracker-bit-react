@@ -295,14 +295,14 @@ button.perf-name { font-weight: 600; min-width: 0; }
 .timeline-cell.hovered { outline: 1px solid var(--text); outline-offset: 1px; }
 .timeline-tip { position: absolute; bottom: calc(100% + 8px); z-index: 20; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.6rem; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.74rem; white-space: nowrap; width: max-content; pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
 .timeline-tip.center { transform: translateX(-50%); }
-.timeline-tip.right { transform: translateX(-100%); }
+.timeline-tip.right { transform: translateX(-100%); text-align: left; }
 .tip-period { color: var(--muted); font-size: 0.7rem; }
 .tip-counts { display: flex; gap: 0.7rem; }
 .tip-count { display: inline-flex; align-items: center; gap: 0.3rem; }
 .tip-range { font-variant-numeric: tabular-nums; }
-.tip-incident { display: flex; flex-direction: column; padding-left: 0.45rem; border-left: 2px solid var(--border); }
-.tip-incident.status-offline { border-color: var(--offline); }
-.tip-incident.status-degraded { border-color: var(--warning); }
+.tip-incident { display: flex; flex-direction: column; }
+.tip-incident.status-offline { color: var(--offline); }
+.tip-incident.status-degraded { color: var(--warning); }
 .tip-incident small { color: var(--muted); font-size: 0.68rem; }
 .timeline-track .timeline-cell { flex: 1; height: 100%; }
 .timeline-cell { border-radius: 2px; background: #262626; display: inline-block; }
@@ -643,7 +643,6 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .measure-lines .label { color: var(--muted); text-align: left; }
 .measure-lines .value { font-variant-numeric: tabular-nums; text-align: right; }
 .measure-lines .main .value { font-weight: 600; color: var(--text); }
-.chart-tip-entry .measure-lines { padding-left: calc(12px + 0.6rem); }
 .chart-tip-row .tip-name { min-width: 0; color: var(--text); }
 
 /* Pauses of TrackerBit itself (its network or it being off): hatched the other
@@ -653,7 +652,7 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .pause-band { fill: rgba(var(--paused-rgb), 0.08); }
 .pause-band.compact { fill: rgba(var(--paused-rgb), 0.16); }
 .pause-hatch-line { stroke: rgba(var(--paused-rgb), 0.34); stroke-width: 2.5; }
-.tip-incident.status-paused { border-color: var(--paused); }
+.tip-incident.status-paused { color: var(--paused); }
 .tip-count.status-paused { color: var(--paused); }
 
 /* A slice with a peak keeps its color and gets an orange mark on top, as the

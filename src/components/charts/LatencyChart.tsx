@@ -242,7 +242,7 @@ function peakReason(value: number, median: number | null, slowMs = SLOW_RESPONSE
   if (value >= slowMs) return `Resposta lenta: ${formatMs(value)}, acima do limite de ${formatMs(slowMs)}`
   if (!median) return `Resposta de ${formatMs(value)}, bem acima do normal`
   const ratio = value / median
-  const times = ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)
+  const times = ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1).replace('.', ',')
   return `${formatMs(value)} é ${times}× o normal deste monitor (normal: ${formatMs(median)})`
 }
 
