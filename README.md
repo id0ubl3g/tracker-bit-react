@@ -1,1 +1,297 @@
-# tracker-bit-react
+# TrackerBit React
+
+<!-- markdownlint-disable MD033 -->
+
+<div align="center">
+  <img src=".github/satellite-logo.png" alt="Satellite Logo" width="130">
+  <h1><b>TrackerBit React</b></h1>
+  <p>React dashboard to follow the availability of websites, domains, subdomains and APIs monitored by the TrackerBit Gin API.</p>
+  <p>
+    <img src="https://img.shields.io/github/last-commit/id0ubl3g/tracker-bit-react?style=flat&logo=git&logoColor=white&color=0080ff" alt="Last Commit">
+    <img src="https://img.shields.io/github/languages/top/id0ubl3g/tracker-bit-react?style=flat&color=0080ff" alt="Top Language">
+    <img src="https://img.shields.io/github/languages/count/id0ubl3g/tracker-bit-react?style=flat&color=0080ff" alt="Languages Count">
+  </p>
+</div>
+
+<p align="center">
+  <img src=".github/dashboard.png" alt="Dashboard with the Response Time chart of every monitor over the last 24 hours, the legend to show one monitor at a time, the peaks cut at the top of the scale and the Monitor Performance cards with uptime, average and maximum" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Pages](#pages)
+- [Dashboard](#dashboard)
+- [Monitors](#monitors)
+  - [Monitor History](#monitor-history)
+  - [Maintenance Windows](#maintenance-windows)
+- [Incidents and Instability](#incidents-and-instability)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Manual Installation (Ubuntu/Debian)](#manual-installation-ubuntudebian)
+- [Environment Configuration](#environment-configuration)
+- [Running the Application](#running-the-application)
+- [Example Use Case](#example-use-case)
+  - [From Registration to Maintenance](#from-registration-to-maintenance)
+- [How the Frontend Talks to the API](#how-the-frontend-talks-to-the-api)
+- [How the Measures Are Shown](#how-the-measures-are-shown)
+- [License](#license)
+
+## Overview
+
+TrackerBit React is the web client of the [TrackerBit Gin API](https://github.com/id0ubl3g/tracker-bit-gin-api), built with React, Vite and TypeScript. It lists the monitors registered in the API, shows how long each one takes to answer and whether it is online, offline, unstable or in maintenance, and turns the check history into charts, an availability timeline, incidents and instability episodes. Monitors are created, edited, reordered and deleted from the **Monitores** page, which also opens the history of each monitor and its maintenance windows. Everything the API checks shows up on its own: the pages refresh every minute while they are open.
+
+## Features
+
+- **Dashboard** with the **Response Time** chart of every monitor in one place, a legend to show only one monitor, and the **Monitor Performance** cards with uptime, average, maximum and a small chart of each monitor
+- Period selector with **1h**, **6h**, **24h**, **7d**, **1 mês**, **2 meses** and more, up to 6 months, or any custom interval from the calendar. Changing it updates the chart and the availability timeline together
+- A chart scale that follows the normal behavior of the monitors: peaks above it are cut at the top and marked with ▲ and their value, failures are marked in red on the bottom line and maintenance windows appear as gray hatched bands
+- Tooltips with the time, the monitor name and its color mark, and the **Servidor** and **Rede** measures on separate lines, with the exact value of each check. The tooltip does not follow the pointer into it, and scrolls with the mouse wheel when it holds more than fits
+- **Monitores** table with no horizontal scroll: name, URL with the HTTPS tag, type, status, response time with the server and network measures, last check and four actions (**Histórico**, **Editar**, **Manutenção** and **Excluir**)
+- Drag and drop, or the arrows, to change the order of the monitors, the same order used in every page and chart
+- Monitor types **Site**, **API**, **DNS**, **Ping** and **Porta**, detected from the address or picked by hand, each with its own color, the main measure (**Servidor** by default) and its own slow limit
+- History of each monitor with uptime, average, minimum, maximum and P95, its chart, the **Availability Timeline** and the list of every check, filtered by incidents or instability
+- Maintenance windows for one or more monitors, started now or scheduled, for a fixed length, until a date or until ended by hand. Monitors are not checked during a window, two windows of the same monitor cannot overlap, and the reason appears when hovering the monitor
+- **Incidentes** and **Instabilidade** pages with a timeline per monitor, the open and resolved episodes grouped by day, and a summary with availability, time down, mean recovery, the longest and shortest episodes, the most common error and the busiest hour
+- Badge on the sidebar with the number of monitors unstable right now
+- Data kept in memory between pages, so going back to a page shows it right away while it refreshes
+
+## Pages
+
+| Route | Page |
+| ----- | ---- |
+| `/` | Dashboard with the response time chart and the monitor cards |
+| `/monitors` | Monitors table with ordering, history, edit, maintenance and delete |
+| `/incidents` | Incidents: the periods when a monitor was offline |
+| `/instability` | Instability: the periods when a monitor answered slower than its limit |
+
+## Dashboard
+
+The dashboard opens on the last 24 hours. The **Response Time** chart shows every monitor in its own color, and clicking a monitor in the legend shows only that one. The scale follows the normal behavior of the monitors, so one slow answer does not flatten the rest: peaks above the scale are cut and marked at the top with their value. Below the chart, **Monitor Performance** shows a card for each monitor with its status, address, last check, uptime, average and maximum in the period, three at a time.
+
+## Monitors
+
+The **Monitores** page lists every monitor in the order chosen by dragging the handle or using the arrows. The response column shows the main measure and the network latency below it, and the status column shows **Online**, **Offline**, **Instável** or **Em manutenção**, with the end and the reason of the window.
+
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src=".github/monitors.png" alt="Monitores table with six monitors, their URL, type, status, the server time with the network latency below it, the last check and the history, edit, maintenance and delete actions; one monitor is in maintenance until 04:36 for a server migration" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+**Novo monitor** opens the form: name, type (or **Detectar automaticamente**), the address, the main measure, the slow limit and the color in the charts. The monitor is checked as soon as it is saved.
+
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src=".github/monitor-form.png" alt="Novo monitor form with the name, the type on Detectar automaticamente, the site or URL, the main measure on Servidor, the slow limit of 1500 ms by default and the chart colors" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+### Monitor History
+
+The history icon opens the monitor in a large window, with its own period selector. **Visão geral** shows the number of checks, uptime, average, minimum, maximum and P95, the response time chart and the **Availability Timeline**, where each square sums the checks of its part of the period. **Histórico** lists every check, and **Incidentes** and **Instabilidade** keep only the checks of those episodes.
+
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src=".github/history.png" alt="History of a monitor over 7 days: checks, uptime, average, minimum, maximum and P95, the response time chart with the tooltip showing the monitor name, Servidor 178 ms and Rede 13 ms, the failures marked in red and the availability timeline" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+### Maintenance Windows
+
+The wrench icon opens the maintenance windows of the monitor. A window covers one or more monitors, starts now or at a scheduled time and lasts **30 min**, **1 h**, **2 h**, **4 h**, until a date (**Até…**) or until it is ended by hand (**Até eu encerrar**). While it lasts, the monitor is not checked, nothing opens an incident or an instability episode and the period does not count in the uptime; what was open is closed when the window starts. A monitor cannot have two windows at the same time. An active window can be ended early with **Encerrar agora**, and a scheduled one can be canceled.
+
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src=".github/maintenance.png" alt="Maintenance of a monitor with the window in progress for a server migration and its Encerrar agora button, then the new window form with the monitors, the start now or scheduled, the length and the reason" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+## Incidents and Instability
+
+**Incidentes** shows when a monitor was offline and **Instabilidade** when it answered slower than its limit. Both open with a banner of the current state, a timeline of each monitor in the period, the episodes **Em andamento** and **Resolvidos** grouped by day, and a side panel with the **Resumo** and the **Mais afetados**. An incident ends on the first check that is not offline; an instability episode ends only after one hour without slow checks, and shows **Estabilizando** while it waits.
+
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src=".github/incidents.png" alt="Incidentes over 7 days with the banner Todos os monitores no ar, the timeline of each monitor with the falls in red, the resolved incidents grouped by day with their error, time and checks, and the summary with availability, time down and mean recovery" width="100%">
+</p>
+
+<p align="center">
+  <img src=".github/instability.png" alt="Instabilidade over 7 days with two monitors stabilizing, the timeline of each monitor with the slow periods in orange, the resolved episodes with their response range and limit, and the summary with the unstable time and the worst response" width="100%">
+</p>
+
+<!-- markdownlint-enable MD033 -->
+
+## Project Structure
+
+```plaintext
+└── tracker-bit-react/
+  ├── .github/
+  │   ├── dashboard.png
+  │   ├── history-checks.png
+  │   ├── history.png
+  │   ├── incidents.png
+  │   ├── instability.png
+  │   ├── maintenance.png
+  │   ├── monitor-form.png
+  │   ├── monitors.png
+  │   └── satellite-logo.png
+  ├── public/
+  │   ├── apple-touch-icon.png
+  │   ├── favicon.ico
+  │   └── favicon.png
+  ├── src/
+  │   ├── assets/
+  │   │   └── logo.png
+  │   ├── components/
+  │   │   ├── charts/
+  │   │   │   ├── AvailabilityTimeline.tsx
+  │   │   │   └── LatencyChart.tsx
+  │   │   ├── CardPager.tsx
+  │   │   ├── MaintenanceModal.tsx
+  │   │   ├── MeasureLines.tsx
+  │   │   ├── MonitorFormModal.tsx
+  │   │   ├── MonitorHistoryModal.tsx
+  │   │   ├── PageLoader.tsx
+  │   │   ├── PeriodSelector.tsx
+  │   │   ├── ProtocolTag.tsx
+  │   │   ├── SeriesMark.tsx
+  │   │   ├── Sidebar.tsx
+  │   │   ├── Skeletons.tsx
+  │   │   ├── Splash.tsx
+  │   │   ├── StatusBadge.tsx
+  │   │   └── VirtualTable.tsx
+  │   ├── hooks/
+  │   │   ├── useChecks.ts
+  │   │   ├── useElementSize.ts
+  │   │   ├── useHistoryModal.ts
+  │   │   ├── useIncidents.ts
+  │   │   ├── useMaintenanceWindows.ts
+  │   │   ├── useMonitors.ts
+  │   │   ├── usePolling.ts
+  │   │   └── useSortableRows.ts
+  │   ├── lib/
+  │   │   ├── api.ts
+  │   │   ├── cache.ts
+  │   │   ├── colors.ts
+  │   │   ├── format.ts
+  │   │   ├── incidents.ts
+  │   │   ├── metrics.ts
+  │   │   ├── order.ts
+  │   │   └── period.ts
+  │   ├── pages/
+  │   │   ├── Dashboard.tsx
+  │   │   ├── Incidents.tsx
+  │   │   └── Monitors.tsx
+  │   ├── App.tsx
+  │   ├── index.css
+  │   ├── main.tsx
+  │   ├── types.ts
+  │   └── vite-env.d.ts
+  ├── .env.example
+  ├── .gitignore
+  ├── index.html
+  ├── package-lock.json
+  ├── package.json
+  ├── tsconfig.json
+  ├── vite.config.ts
+  ├── LICENSE
+  └── README.md
+```
+
+## Prerequisites
+
+To run TrackerBit React, use Ubuntu 22.04, 24.04 or 26.04 (or a similar Debian-based system) with Node.js 20.19+ or 22.12+ and npm. The [TrackerBit Gin API](https://github.com/id0ubl3g/tracker-bit-gin-api) must be running, by default on `http://localhost:8080`, with `http://localhost:5173` in its `CORS_ALLOWED_ORIGINS`.
+
+## Manual Installation (Ubuntu/Debian)
+
+Update system & install base dependencies
+
+```sh
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git curl
+```
+
+Install Node.js 22 from NodeSource:
+
+```sh
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+For other systems, follow the official guide: [https://nodejs.org/en/download](https://nodejs.org/en/download)
+
+## Environment Configuration
+
+Configure environment variables
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Description |
+| -------- | ----------- |
+| `VITE_API_URL` | Base URL of the TrackerBit Gin API, `http://localhost:8080` by default |
+
+## Running the Application
+
+```sh
+git clone https://github.com/id0ubl3g/tracker-bit-react
+cd tracker-bit-react
+npm install
+npm run dev
+```
+
+The `npm run dev` command starts the Vite development server on `http://localhost:5173`.
+
+| Command | Description |
+| ------- | ----------- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check the code and build the production bundle into `dist/` |
+| `npm run preview` | Serve the production bundle locally |
+
+To see the pages with a long history right away, the API has a seed that fills a separate database with a week of made-up checks. In the API folder, run `make seed` and then `make api-mock`, and open the frontend as usual.
+
+## Example Use Case
+
+### From Registration to Maintenance
+
+1. Start the API and the frontend, then open `http://localhost:5173`.
+2. Open **Monitores** and press **Novo monitor**. Fill in the name and the address, for example `exemplo.com`, and press **Cadastrar e verificar**. The monitor appears in the table with its first check.
+3. Drag the monitor by its handle to put it first. The same order is used in the dashboard and in the charts.
+4. Back on the **Dashboard**, follow its response time in the chart. Hover a point to see the time, the **Servidor** and the **Rede** measures of that check.
+5. Press the history icon of the monitor to see its uptime, average, P95 and every check of the period.
+6. Before working on the site, press the wrench icon, write the reason, pick **1 h** and press **Iniciar manutenção**. The monitor shows **Em manutenção** until the window ends, and no check runs in that hour.
+7. If the site goes down or slows down later, the episode appears in **Incidentes** or **Instabilidade**, and the sidebar shows how many monitors are unstable.
+
+## How the Frontend Talks to the API
+
+1. Every request goes to `VITE_API_URL` under `/api/...` and is answered with JSON in the `{ "data": ... }` format of the API. An error shows its message, and form errors are shown under each field.
+2. Monitors, checks, incidents and maintenance windows are read every 60 seconds while the page is visible, and right away when the tab comes back to the front.
+3. The checks of a period are read once for every monitor and kept in memory for the last periods opened, so switching back to them is instant.
+4. Creating a monitor, editing it, reordering, deleting and starting or ending a maintenance window call the API and refresh the lists right after.
+
+## How the Measures Are Shown
+
+| Measure | Meaning |
+| ------- | ------- |
+| **Servidor** | From the request sent to the first byte of the answer, the time the server takes to answer. The main measure by default, shown in the charts and used for the slow limit |
+| **Rede** | The time to open the connection with the server, the network latency between TrackerBit and the site |
+
+A check is **Instável** when the main measure is above the limit of the monitor, 1.500 ms by default. In the charts, a **Pico** is an answer above that limit, or at least twice the median of the period and 100 ms above it; peaks in a row count as one. DNS monitors show only the resolution time, and Ping and Porta monitors show the round trip and the connection time.
+
+## License
+
+This project is licensed under the terms of the [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0). See the [LICENSE](./LICENSE) file for details.
