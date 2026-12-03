@@ -14,7 +14,7 @@
 </div>
 
 <p align="center">
-  <img src=".github/dashboard.png" alt="Dashboard with the Response Time chart of every monitor over the last 24 hours, the legend to show one monitor at a time, the peaks cut at the top of the scale and the Monitor Performance cards with uptime, average and maximum" width="100%">
+  <img src=".github/dashboard.png" alt="Dashboard with the Response Time chart of every monitor over the last 24 hours, the legend to show one monitor at a time, the peaks cut at the top of the scale, the hatched pauses of TrackerBit and the Monitor Performance cards with the provider and the DNS next to the name, uptime, average and maximum" width="100%">
 </p>
 
 <!-- markdownlint-enable MD033 -->
@@ -81,7 +81,7 @@ The **Monitores** page lists every monitor in the order chosen by dragging the h
 <!-- markdownlint-disable MD033 -->
 
 <p align="center">
-  <img src=".github/monitors.png" alt="Monitores table with six monitors, their URL, type, status, the server time with the network latency below it, the last check and the history, edit, maintenance and delete actions; one monitor is in maintenance until 04:36 for a server migration" width="100%">
+  <img src=".github/monitors.png" alt="Monitores table with six monitors, their URL with the provider and the DNS below it, type, status, the server time with the network latency below it, the last check and the history, edit, maintenance and delete actions; one monitor is unstable above its limit of 909 ms and one is in maintenance until 15:02 for a server migration" width="100%">
 </p>
 
 <!-- markdownlint-enable MD033 -->
@@ -103,7 +103,7 @@ The history icon opens the monitor in a large window, with its own period select
 <!-- markdownlint-disable MD033 -->
 
 <p align="center">
-  <img src=".github/history.png" alt="History of a monitor over 7 days: checks, uptime, average, minimum, maximum and P95, the response time chart with the tooltip showing the monitor name, Servidor 178 ms and Rede 13 ms, the failures marked in red and the availability timeline" width="100%">
+  <img src=".github/history.png" alt="History of a monitor over 7 days, with its provider and DNS: checks, uptime, average, minimum, maximum and P95, the response time chart with the tooltip showing the monitor name, Servidor 178 ms and Rede 13 ms, the failures marked in red and the availability timeline" width="100%">
 </p>
 
 <!-- markdownlint-enable MD033 -->
@@ -131,7 +131,7 @@ The wrench icon opens the maintenance windows of the monitor. A window covers on
 </p>
 
 <p align="center">
-  <img src=".github/instability.png" alt="Instabilidade over 7 days with two monitors stabilizing, the timeline of each monitor with the slow periods in orange, the resolved episodes with their response range and limit, and the summary with the unstable time and the worst response" width="100%">
+  <img src=".github/instability.png" alt="Instabilidade over 7 days with two monitors unstable, the timeline of each monitor with the slow periods in orange, the resolved episodes with their response range and limit, and the summary with the unstable time, the worst response and the limits drawn from the history" width="100%">
 </p>
 
 <!-- markdownlint-enable MD033 -->
@@ -169,6 +169,7 @@ The wrench icon opens the maintenance windows of the monitor. A window covers on
   │   │   ├── PageLoader.tsx
   │   │   ├── PeriodSelector.tsx
   │   │   ├── ProtocolTag.tsx
+  │   │   ├── ProviderTag.tsx
   │   │   ├── SeriesMark.tsx
   │   │   ├── Sidebar.tsx
   │   │   ├── Skeletons.tsx
