@@ -668,3 +668,12 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .perf-title .provider-tag { display: block; margin-top: 0; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .perf-title .provider-tag svg { vertical-align: -1px; margin-right: 0.3rem; }
 .perf-title .provider-dns { margin-left: 0.3rem; }
+
+/* Learning: a monitor still mapping its normal response time */
+.learning-tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.45rem; border: 1px dashed var(--border); border-radius: 999px; font-size: 0.7rem; color: var(--muted); white-space: nowrap; width: fit-content; }
+.learning-tag svg { flex-shrink: 0; }
+.perf-status { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.learning-note { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.75rem; padding: 0.6rem 0.75rem; border: 1px dashed var(--border); border-radius: 8px; font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
+.learning-note .learning-tag { margin-top: 0.05rem; }
+.guide-line { stroke: var(--warning); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; }
+.guide-label { fill: var(--warning); font-size: 11px; opacity: 0.85; }

@@ -47,6 +47,7 @@ export interface Monitor {
   normal_ms?: number
   auto_slow_after_ms?: number
   learning_ends_at?: string
+  learned_slow_after_ms?: number
   redirects_to?: string
   metric?: ResponseMetric
   detected_provider?: string

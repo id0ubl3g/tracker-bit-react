@@ -31,6 +31,9 @@ interface Props {
   emphasis?: 'offline' | 'degraded'
   // Periods TrackerBit itself did not check, the same for every series.
   pauses?: MaintenanceWindow[]
+  // A dashed reference line, such as the limit a monitor will use once it
+  // has learned its normal behavior.
+  guide?: { ms: number; label: string }
 }
 
 const MIN_BAND_PX = 3
@@ -246,7 +249,7 @@ function peakReason(value: number, median: number | null, slowMs = SLOW_RESPONSE
   return `${formatMs(value)} é ${times}× o normal deste monitor (normal: ${formatMs(median)})`
 }
 
-export default function LatencyChart({ series, from, to, range, height, compact = false, highlightId, onHighlight, emptyLabel, emphasis, pauses = [] }: Props) {
+export default function LatencyChart({ series, from, to, range, height, compact = false, highlightId, onHighlight, emptyLabel, emphasis, pauses = [], guide }: Props) {
   const { ref, width } = useElementSize<HTMLDivElement>()
   const tipRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<HTMLDivElement | null>(null)
@@ -459,6 +462,14 @@ export default function LatencyChart({ series, from, to, range, height, compact 
               </g>
             ))}
           {compact && <line x1={margin.left} x2={margin.left + innerWidth} y1={baseline} y2={baseline} className="grid-line" />}
+          {!compact && guide && guide.ms <= scale.max && (
+            <g className="guide">
+              <line x1={margin.left} x2={margin.left + innerWidth} y1={y(guide.ms)} y2={y(guide.ms)} className="guide-line" />
+              <text x={margin.left + innerWidth - 4} y={y(guide.ms) - 6} className="guide-label" textAnchor="end">
+                {guide.label}
+              </text>
+            </g>
+          )}
 
           {!compact && (
             <defs>

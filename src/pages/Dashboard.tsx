@@ -7,6 +7,7 @@ import PageLoader from '../components/PageLoader'
 import { DashboardSkeleton } from '../components/Skeletons'
 import ProtocolTag from '../components/ProtocolTag'
 import ProviderTag from '../components/ProviderTag'
+import LearningTag from '../components/LearningTag'
 import PeriodSelector from '../components/PeriodSelector'
 import SeriesMark from '../components/SeriesMark'
 import StatusBadge from '../components/StatusBadge'
@@ -222,7 +223,10 @@ function PerformanceCard({ monitor: m, checks, from, to, range, onOpenHistory, d
           </button>
           <ProviderTag monitor={m} />
         </div>
-        <StatusBadge status={m.status} title={m.maintenance ? maintenanceTooltip(m.maintenance) : m.last_error} />
+        <div className="perf-status">
+          <LearningTag monitor={m} compact />
+          <StatusBadge status={m.status} title={m.maintenance ? maintenanceTooltip(m.maintenance) : m.last_error} />
+        </div>
       </header>
       <div className="perf-sub">
         <div className="url-cell">

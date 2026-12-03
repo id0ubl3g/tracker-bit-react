@@ -2,12 +2,35 @@ import type { Check, CheckHistory, CheckRange, Monitor, MonitorStatus } from '..
 
 export const SLOW_RESPONSE_MS = 1500
 
-type LimitFields = Pick<Monitor, 'slow_after_ms' | 'auto_slow_after_ms' | 'learning_ends_at'>
+type LimitFields = Pick<Monitor, 'slow_after_ms' | 'auto_slow_after_ms' | 'learning_ends_at' | 'learned_slow_after_ms'>
 
 // Response time above which the monitor is unstable: its own limit, else the
 // automatic one drawn from its history, else the default.
 export function slowLimit(monitor?: LimitFields): number {
   return monitor?.slow_after_ms || monitor?.auto_slow_after_ms || SLOW_RESPONSE_MS
+}
+
+// How long a monitor learns its normal response time, as in the API.
+export const LEARNING_PERIOD_MS = 3 * 24 * 60 * 60 * 1000
+
+export interface Learning {
+  // From 0 to 1, how much of the learning period has passed.
+  progress: number
+  endsAt: string
+  // The limit in use now, and the one used once learning ends (null while
+  // there are too few checks to know it).
+  current: number
+  final: number | null
+}
+
+// The learning state of a monitor still mapping its normal behavior, or
+// null once it learned it. A monitor with its own limit does not depend on it.
+export function learningState(monitor: LimitFields, now = Date.now()): Learning | null {
+  if (!monitor.learning_ends_at || monitor.slow_after_ms) return null
+  const ends = new Date(monitor.learning_ends_at).getTime()
+  if (ends <= now) return null
+  const progress = Math.min(1, Math.max(0, 1 - (ends - now) / LEARNING_PERIOD_MS))
+  return { progress, endsAt: monitor.learning_ends_at, current: slowLimit(monitor), final: monitor.learned_slow_after_ms ?? null }
 }
 
 export function slowLimitSource(monitor: LimitFields): 'own' | 'auto' | 'learning' | 'default' {

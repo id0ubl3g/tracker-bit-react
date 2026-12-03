@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import ProtocolTag from './ProtocolTag'
 import ProviderTag from './ProviderTag'
+import LearningTag, { learningDetail } from './LearningTag'
 import PeriodSelector from './PeriodSelector'
 import VirtualTable from './VirtualTable'
 import StatusBadge from './StatusBadge'
@@ -12,7 +13,7 @@ import { useMaintenanceWindows } from '../hooks/useMaintenanceWindows'
 import { useElementSize } from '../hooks/useElementSize'
 import { describeTimings, formatDateTime, formatDuration, formatMs, METRIC_LABELS, monitorMetric, otherMeasures, TYPE_LABELS } from '../lib/format'
 import { incidentDuration, incidents, overlapDuration } from '../lib/incidents'
-import { historyStart, latencyStats, pauseWindows, slowLimit, uptime } from '../lib/metrics'
+import { historyStart, learningState, latencyStats, pauseWindows, slowLimit, uptime } from '../lib/metrics'
 import { DEFAULT_PERIOD, periodKey, tickRange, type Period } from '../lib/period'
 import type { Check, Monitor } from '../types'
 
@@ -65,6 +66,10 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
   const to = history ? new Date(history.to).getTime() : Date.now()
   const pauses = useMemo(() => pauseWindows(history), [history])
   const slowMs = slowLimit(monitor)
+  const learning = learningState(monitor)
+  // Checks of the period above the limit learning leads to: peaks that do
+  // not count yet, and would once the monitor has learned.
+  const pendingPeaks = learning?.final ? allChecks.filter((c: Check) => c.status === 'online' && c.response_time > (learning.final as number)).length : 0
   const series = [{ id: monitor.id, name: monitor.name, checks, color, slowMs, metric: monitorMetric(monitor), maintenance: maintenanceWindows.get(monitor.id) }]
   const filterInfo = STATUS_FILTERS.find((f) => f.value === statusFilter) ?? STATUS_FILTERS[0]
   const falls = statusFilter === 'offline' ? incidents(allChecks).filter((inc) => inc.status === 'offline') : []
@@ -157,6 +162,19 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
                 )}
               </section>
 
+              {learning && (
+                <div className="learning-note">
+                  <LearningTag monitor={monitor} />
+                  <span>
+                    {learningDetail(learning)}
+                    {learning.final !== null &&
+                      (pendingPeaks
+                        ? ` Neste período, ${pendingPeaks} ${pendingPeaks === 1 ? 'verificação passou' : 'verificações passaram'} de ${formatMs(learning.final)} sem contar como instabilidade.`
+                        : ` Neste período, nenhuma verificação passou de ${formatMs(learning.final)}.`)}
+                  </span>
+                </div>
+              )}
+
               <section className="modal-section grow">
                 <h3 className="modal-section-title">Response Time</h3>
                 <div className="modal-chart" ref={chartBox.ref}>
@@ -170,6 +188,7 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
                       emphasis={statusFilter === 'all' ? undefined : statusFilter}
                       emptyLabel="Nenhuma verificação neste período ainda"
                       pauses={pauses}
+                      guide={learning?.final ? { ms: learning.final, label: `Limite após aprender: ${formatMs(learning.final)}` } : undefined}
                     />
                   )}
                 </div>

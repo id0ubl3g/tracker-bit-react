@@ -6,6 +6,7 @@ import MonitorHistoryModal from '../components/MonitorHistoryModal'
 import PageLoader from '../components/PageLoader'
 import ProtocolTag from '../components/ProtocolTag'
 import ProviderTag from '../components/ProviderTag'
+import LearningTag from '../components/LearningTag'
 import SeriesMark from '../components/SeriesMark'
 import StatusBadge from '../components/StatusBadge'
 import { useHistoryModal } from '../hooks/useHistoryModal'
@@ -180,6 +181,7 @@ export default function Monitors() {
                         ) : (
                           m.last_error && <span className="muted small">{m.last_error}</span>
                         )}
+                        <LearningTag monitor={m} />
                         {!m.maintenance && m.next_maintenance && (
                           <span className="maintenance-note scheduled" title={maintenanceTooltip(m.next_maintenance)}>
                             <Wrench size={11} /> Manutenção em {formatShort(m.next_maintenance.starts_at)}
