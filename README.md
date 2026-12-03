@@ -57,7 +57,7 @@ TrackerBit React is the web client of the [TrackerBit Gin API](https://github.co
 - History of each monitor with uptime, average, minimum, maximum and P95, its chart, the **Availability Timeline** and the list of every check, filtered by incidents or instability. Squares with a peak get an orange mark on top, and their tooltip shows the peak, its time and how far it is from the normal of the monitor
 - The provider of each monitor (Hostinger, Cloudflare, Google Cloud…), found by the API on its own from the answer of the site, with nothing to fill in, shown under the URL on the **Monitores** page, next to the name in the **Monitor Performance** cards and in the history of the monitor. Next to it comes who answers the DNS of the domain, as in **Google Cloud · DNS Hostinger** or **Hostinger · DNS Hostinger**
 - Maintenance windows for one or more monitors, started now or scheduled, for a fixed length, until a date or until ended by hand. Monitors are not checked during a window, two windows of the same monitor cannot overlap, and the reason appears when hovering the monitor
-- **Incidentes** and **Instabilidade** pages with a timeline per monitor, the open and resolved episodes grouped by day, and a summary with availability, time down, mean recovery, the longest and shortest episodes, the most common error and the busiest hour
+- **Incidentes** and **Instabilidade** pages with a timeline per monitor, the episodes grouped by day (open and resolved falls, instability alerts going on now or in the period), and a summary with availability, time down, mean recovery, the longest and shortest episodes, the most common error and the busiest hour
 - Badge on the sidebar with the number of monitors unstable right now
 - Data kept in memory between pages, so going back to a page shows it right away while it refreshes
 
@@ -122,7 +122,7 @@ The wrench icon opens the maintenance windows of the monitor. A window covers on
 
 ## Incidents and Instability
 
-**Incidentes** shows when a monitor was offline and **Instabilidade** when it answered slower than its limit. Both open with a banner of the current state, a timeline of each monitor in the period, the episodes **Em andamento** and **Resolvidos** grouped by day, and a side panel with the **Resumo** and the **Mais afetados**. An incident ends on the first check that is not offline; an instability episode ends only after one hour without slow checks, and shows **Estabilizando** while it waits.
+**Incidentes** shows when a monitor was offline and **Instabilidade** when it answered slower than its limit. Both open with a banner of the current state, a timeline of each monitor in the period, the episodes grouped by day, and a side panel with the **Resumo** and the **Mais afetados**. An incident is a fall: it is **Em andamento** until the first check that is not offline, then **Resolvido**. An instability is an alert, not something resolved: its tabs are **Agora**, the monitors unstable now, and **Alertas**, every instability that started in the period, and its summary counts the **Alertas**, who is **Instável agora** and the **Tempo instável**, which tells a lone peak from a long slowness. An instability ends only after one hour without slow checks, shows **Estabilizando** while it waits and **Encerrado** after it.
 
 <!-- markdownlint-disable MD033 -->
 
