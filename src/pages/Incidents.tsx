@@ -10,7 +10,7 @@ import { useMonitors } from '../hooks/useMonitors'
 import { seriesColors } from '../lib/colors'
 import { formatDuration, formatMs } from '../lib/format'
 import { fromApi, incidentDetail, incidentDuration, incidentEnd, INSTABILITY_RECOVERY_MS, overlapDuration, type Incident } from '../lib/incidents'
-import { formatTick, RANGE_TICK_STEP, slowLimit, SLOW_RESPONSE_MS } from '../lib/metrics'
+import { formatTick, RANGE_TICK_STEP, slowLimit, slowLimitSource, SLOW_RESPONSE_MS } from '../lib/metrics'
 import { tickRange, toDayISO, type Period } from '../lib/period'
 import type { Monitor } from '../types'
 
@@ -102,7 +102,11 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
   const colors = useMemo(() => seriesColors(monitors), [monitors])
   const names = useMemo(() => new Map(monitors.map((m) => [m.id, m.name])), [monitors])
   const limits = useMemo(() => new Map(monitors.map((m) => [m.id, slowLimit(m)])), [monitors])
-  const customLimits = monitors.filter((m) => m.slow_after_ms)
+  const limitValues = monitors.map((m) => slowLimit(m))
+  const lowestLimit = limitValues.length ? Math.min(...limitValues) : SLOW_RESPONSE_MS
+  const highestLimit = limitValues.length ? Math.max(...limitValues) : SLOW_RESPONSE_MS
+  const autoLimits = monitors.filter((m) => slowLimitSource(m) === 'auto').length
+  const ownLimits = monitors.filter((m) => slowLimitSource(m) === 'own').length
 
   const from = list ? new Date(list.from).getTime() : Date.now()
   const to = list ? new Date(list.to).getTime() : Date.now()
@@ -392,11 +396,15 @@ export default function IncidentsPage({ kind }: { kind: IncidentKind }) {
                         <Stat label="Pior resposta" value={worstResponse ? formatMs(worstResponse.maxMs) : '—'} hint={worstResponse?.monitorName} tone={worstResponse ? 'degraded' : undefined} />
                         <Stat
                           label="Limite"
-                          value={formatMs(SLOW_RESPONSE_MS)}
-                          hint={customLimits.length ? `padrão · ${customLimits.length} ${customLimits.length === 1 ? 'monitor tem limite próprio' : 'monitores têm limite próprio'}` : 'padrão'}
+                          value={lowestLimit === highestLimit ? formatMs(lowestLimit) : `${Math.round(lowestLimit)}–${formatMs(highestLimit)}`}
+                          hint={[autoLimits && `${autoLimits} pelo histórico`, ownLimits && `${ownLimits} ${ownLimits === 1 ? 'próprio' : 'próprios'}`].filter(Boolean).join(' · ') || 'padrão'}
                           title={[
-                            `Uma resposta acima do limite marca o monitor como instável. Padrão: ${formatMs(SLOW_RESPONSE_MS)}.`,
-                            ...customLimits.map((m) => `${m.name}: ${formatMs(m.slow_after_ms as number)}`),
+                            `Uma resposta acima do limite marca o monitor como instável. Sem limite próprio, ele vem do histórico de 7 dias: 3× o tempo normal e pelo menos 300 ms acima dele, até ${formatMs(SLOW_RESPONSE_MS)}.`,
+                            ...monitors.map((m) => {
+                              const source = slowLimitSource(m)
+                              const detail = source === 'own' ? 'próprio' : source === 'auto' ? `pelo histórico, normal ${formatMs(m.normal_ms ?? 0)}` : 'padrão, pouco histórico'
+                              return `${m.name}: ${formatMs(slowLimit(m))} (${detail})`
+                            }),
                           ].join('\n')}
                         />
                       </dl>

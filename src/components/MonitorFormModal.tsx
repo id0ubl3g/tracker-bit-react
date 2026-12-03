@@ -127,9 +127,12 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
                 step={100}
                 value={slowAfter}
                 onChange={(e) => setSlowAfter(e.target.value)}
-                placeholder={`${SLOW_RESPONSE_MS} (padrão)`}
+                placeholder={monitor?.auto_slow_after_ms ? `${monitor.auto_slow_after_ms} (automático)` : `${SLOW_RESPONSE_MS} (padrão)`}
               />
-              <small className="muted">Tempo de resposta a partir do qual o monitor fica instável. Deixe vazio para usar o padrão de {SLOW_RESPONSE_MS.toLocaleString('pt-BR')} ms.</small>
+              <small className="muted">
+                Tempo de resposta a partir do qual o monitor fica instável. Vazio: o TrackerBit calcula pelo histórico de 7 dias, 3× o tempo normal e pelo menos 300 ms acima dele, até {SLOW_RESPONSE_MS.toLocaleString('pt-BR')} ms.
+                {monitor?.normal_ms ? ` O normal deste monitor é ${monitor.normal_ms.toLocaleString('pt-BR')} ms.` : ' Até ter 60 verificações, vale o padrão.'}
+              </small>
               {fieldErrors.slow_after_ms && <small className="field-error">{fieldErrors.slow_after_ms}</small>}
             </label>
           )}

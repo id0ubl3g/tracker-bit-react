@@ -2,9 +2,16 @@ import type { Check, CheckHistory, CheckRange, Monitor, MonitorStatus } from '..
 
 export const SLOW_RESPONSE_MS = 1500
 
-// Response time above which the monitor is unstable: its own limit or the default.
-export function slowLimit(monitor?: Pick<Monitor, 'slow_after_ms'>): number {
-  return monitor?.slow_after_ms || SLOW_RESPONSE_MS
+type LimitFields = Pick<Monitor, 'slow_after_ms' | 'auto_slow_after_ms'>
+
+// Response time above which the monitor is unstable: its own limit, else the
+// automatic one drawn from its history, else the default.
+export function slowLimit(monitor?: LimitFields): number {
+  return monitor?.slow_after_ms || monitor?.auto_slow_after_ms || SLOW_RESPONSE_MS
+}
+
+export function slowLimitSource(monitor: LimitFields): 'own' | 'auto' | 'default' {
+  return monitor.slow_after_ms ? 'own' : monitor.auto_slow_after_ms ? 'auto' : 'default'
 }
 const PEAK_MIN_POINTS = 5
 const MAX_PEAKS_PER_SERIES = 8

@@ -44,6 +44,8 @@ export interface Monitor {
   color?: string
   position?: number
   slow_after_ms?: number
+  normal_ms?: number
+  auto_slow_after_ms?: number
   redirects_to?: string
   metric?: ResponseMetric
   detected_provider?: string
