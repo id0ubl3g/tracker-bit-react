@@ -663,9 +663,11 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
 .provider-tag svg { flex-shrink: 0; opacity: 0.8; }
 .provider-dns { color: var(--muted); }
 .history-meta .provider-tag { margin-top: 0; }
-.perf-title { display: flex; align-items: baseline; gap: 0.55rem; min-width: 0; }
-.perf-title .perf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.perf-title .provider-tag { display: block; margin-top: 0; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The name is always shown whole; the provider takes the space left and ends
+   with an ellipsis, or goes to the next line when too little is left. */
+.perf-title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.55rem; row-gap: 0.1rem; min-width: 0; }
+.perf-title .perf-name { flex: 0 0 auto; max-width: 100%; overflow: visible; white-space: normal; }
+.perf-title .provider-tag { display: block; margin-top: 0; flex: 1 1 0; min-width: 7rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .perf-title .provider-tag svg { vertical-align: -1px; margin-right: 0.3rem; }
 .perf-title .provider-dns { margin-left: 0.3rem; }
 
