@@ -126,9 +126,3 @@ export function formatPausePeriod(pause: MaintenanceWindow): string {
   const sameDay = new Date(pause.start).toDateString() === new Date(pause.end).toDateString()
   return sameDay ? `${formatShort(pause.start)}–${timeFormatter.format(pause.end)}` : `${formatShort(pause.start)} → ${formatShort(pause.end)}`
 }
-
-// The provider shown for a monitor: the one written by the user, else the
-// detected one.
-export function monitorProvider(monitor: Monitor): string | null {
-  return monitor.provider || monitor.detected_provider || null
-}

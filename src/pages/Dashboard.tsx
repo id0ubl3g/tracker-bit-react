@@ -6,6 +6,7 @@ import MonitorHistoryModal from '../components/MonitorHistoryModal'
 import PageLoader from '../components/PageLoader'
 import { DashboardSkeleton } from '../components/Skeletons'
 import ProtocolTag from '../components/ProtocolTag'
+import ProviderTag from '../components/ProviderTag'
 import PeriodSelector from '../components/PeriodSelector'
 import SeriesMark from '../components/SeriesMark'
 import StatusBadge from '../components/StatusBadge'
@@ -215,9 +216,12 @@ function PerformanceCard({ monitor: m, checks, from, to, range, onOpenHistory, d
   return (
     <article className={`perf-card status-edge-${m.status}${dimmed ? ' dimmed' : ''}`}>
       <header className="perf-head">
-        <button type="button" className="perf-name" onClick={onOpenHistory} title="Ver histórico">
-          {m.name}
-        </button>
+        <div className="perf-title">
+          <button type="button" className="perf-name" onClick={onOpenHistory} title="Ver histórico">
+            {m.name}
+          </button>
+          <ProviderTag monitor={m} />
+        </div>
         <StatusBadge status={m.status} title={m.maintenance ? maintenanceTooltip(m.maintenance) : m.last_error} />
       </header>
       <div className="perf-sub">

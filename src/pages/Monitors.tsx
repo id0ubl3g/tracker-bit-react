@@ -5,6 +5,7 @@ import MonitorFormModal from '../components/MonitorFormModal'
 import MonitorHistoryModal from '../components/MonitorHistoryModal'
 import PageLoader from '../components/PageLoader'
 import ProtocolTag from '../components/ProtocolTag'
+import ProviderTag from '../components/ProviderTag'
 import SeriesMark from '../components/SeriesMark'
 import StatusBadge from '../components/StatusBadge'
 import { useHistoryModal } from '../hooks/useHistoryModal'
@@ -12,7 +13,7 @@ import { useMonitors } from '../hooks/useMonitors'
 import { useSortableRows } from '../hooks/useSortableRows'
 import { seriesColors } from '../lib/colors'
 import { api } from '../lib/api'
-import { formatCompact, formatDateTime, formatResponseTime, formatShort, maintenanceTooltip, METRIC_LABELS, monitorMetric, monitorProvider, otherMeasures, TYPE_LABELS } from '../lib/format'
+import { formatCompact, formatDateTime, formatResponseTime, formatShort, maintenanceTooltip, METRIC_LABELS, monitorMetric, otherMeasures, TYPE_LABELS } from '../lib/format'
 import { moveId } from '../lib/order'
 import type { Monitor } from '../types'
 
@@ -151,6 +152,7 @@ export default function Monitors() {
                         <span className="mono url-text" title={m.url}>{m.url.replace(/^https?:\/\//, '')}</span>
                         <ProtocolTag monitor={m} />
                       </div>
+                      <ProviderTag monitor={m} />
                       {m.redirects_to && (
                         <div className="redirect-hint" title={`Cada verificação abre uma conexão para ${m.url} e outra para ${m.redirects_to}, e o tempo das duas soma no tempo de resposta.`}>
                           <CornerDownRight size={12} />
@@ -163,11 +165,6 @@ export default function Monitors() {
                     </td>
                     <td className="type-col">
                       <span className="tag">{TYPE_LABELS[m.type] ?? m.type}</span>
-                      {monitorProvider(m) && (
-                        <div className="provider-tag" title={m.provider ? 'Provedor informado no cadastro' : 'Provedor identificado pela resposta do site'}>
-                          {monitorProvider(m)}
-                        </div>
-                      )}
                     </td>
                     <td title={m.last_checked && !m.maintenance ? `Verificado em ${formatDateTime(m.last_checked)}` : undefined}>
                       <div className="status-cell">

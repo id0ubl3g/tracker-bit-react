@@ -48,6 +48,7 @@ export interface Monitor {
   metric?: ResponseMetric
   provider?: string
   detected_provider?: string
+  dns_provider?: string
   measures?: Measures
   measured_status?: MonitorStatus
   maintenance?: Maintenance

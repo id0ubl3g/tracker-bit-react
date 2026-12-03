@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import ProtocolTag from './ProtocolTag'
+import ProviderTag from './ProviderTag'
 import PeriodSelector from './PeriodSelector'
 import VirtualTable from './VirtualTable'
 import StatusBadge from './StatusBadge'
@@ -83,6 +84,7 @@ export default function MonitorHistoryModal({ monitor, color, initialPeriod, ini
               <span className="mono muted url-text" title={monitor.url}>{monitor.url}</span>
               <ProtocolTag monitor={monitor} />
               <span className="tag">{TYPE_LABELS[monitor.type]}</span>
+              <ProviderTag monitor={monitor} />
               <StatusBadge status={monitor.status} title={monitor.last_error} />
             </div>
           </div>

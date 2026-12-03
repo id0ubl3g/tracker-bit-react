@@ -660,4 +660,10 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none; }
    peaks of the chart. */
 .timeline-cell.has-peak { position: relative; }
 .timeline-cell.has-peak::after { content: ''; position: absolute; left: 50%; top: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--warning); }
-.provider-tag { color: var(--muted); font-size: 0.72rem; }
+.provider-tag { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.2rem; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.provider-tag svg { flex-shrink: 0; opacity: 0.8; }
+.provider-dns { color: var(--muted); }
+.history-meta .provider-tag { margin-top: 0; }
+.perf-title { display: flex; align-items: baseline; gap: 0.55rem; min-width: 0; }
+.perf-title .perf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-title .provider-tag { margin-top: 0; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
