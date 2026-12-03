@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { COLOR_CHOICES } from '../lib/colors'
 import { SLOW_RESPONSE_MS } from '../lib/metrics'
+import { formatDateTime } from '../lib/format'
 import type { Monitor, MonitorTypeInput, UpdateMonitorInput } from '../types'
 
 interface Props {
@@ -127,11 +128,12 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
                 step={100}
                 value={slowAfter}
                 onChange={(e) => setSlowAfter(e.target.value)}
-                placeholder={monitor?.auto_slow_after_ms ? `${monitor.auto_slow_after_ms} (automático)` : `${SLOW_RESPONSE_MS} (padrão)`}
+                placeholder={monitor?.auto_slow_after_ms ? `${monitor.auto_slow_after_ms} (${monitor.learning_ends_at ? 'aprendendo' : 'automático'})` : `${SLOW_RESPONSE_MS} (padrão)`}
               />
               <small className="muted">
-                Tempo de resposta a partir do qual o monitor fica instável. Vazio: o TrackerBit calcula pelo histórico de 7 dias, 3× o tempo normal e pelo menos 300 ms acima dele, até {SLOW_RESPONSE_MS.toLocaleString('pt-BR')} ms.
+                O monitor fica instável quando 3 das últimas 5 verificações passam deste tempo; um pico isolado aparece só no gráfico. Vazio: o TrackerBit calcula pelo histórico de 7 dias, 3× o tempo normal e pelo menos 300 ms acima dele, até {SLOW_RESPONSE_MS.toLocaleString('pt-BR')} ms.
                 {monitor?.normal_ms ? ` O normal deste monitor é ${monitor.normal_ms.toLocaleString('pt-BR')} ms.` : ' Até ter 60 verificações, vale o padrão.'}
+                {monitor?.learning_ends_at ? ` Aprendendo até ${formatDateTime(monitor.learning_ends_at)}: o limite desce aos poucos até o calculado.` : ''}
               </small>
               {fieldErrors.slow_after_ms && <small className="field-error">{fieldErrors.slow_after_ms}</small>}
             </label>
