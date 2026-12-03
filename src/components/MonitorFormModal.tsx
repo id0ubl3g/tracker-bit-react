@@ -33,6 +33,7 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
   const [type, setType] = useState<MonitorTypeInput>(monitor?.type ?? 'auto')
   const [color, setColor] = useState(monitor?.color ?? '')
   const [slowAfter, setSlowAfter] = useState(monitor?.slow_after_ms ? String(monitor.slow_after_ms) : '')
+  const [provider, setProvider] = useState(monitor?.provider ?? '')
   const [metric, setMetric] = useState<ResponseMetric>(monitor?.metric === 'latency' ? 'latency' : 'server')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -52,12 +53,12 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
     const slow_after_ms = slowAfter.trim() === '' ? 0 : Number(slowAfter)
     try {
       if (monitor) {
-        const changes: UpdateMonitorInput = { name, color, slow_after_ms, metric }
+        const changes: UpdateMonitorInput = { name, color, slow_after_ms, metric, provider }
         if (url.trim() !== monitor.url) changes.url = url
         if (type !== monitor.type) changes.type = type
         onSaved(await api.updateMonitor(monitor.id, changes))
       } else {
-        onSaved(await api.createMonitor({ name, url, type, color, slow_after_ms, metric }))
+        onSaved(await api.createMonitor({ name, url, type, color, slow_after_ms, metric, provider }))
       }
     } catch (err) {
       if (err instanceof ApiError && err.details) setFieldErrors(err.details)
@@ -151,6 +152,22 @@ export default function MonitorFormModal({ monitor, autoColor, onClose, onSaved 
               {fieldErrors.slow_after_ms && <small className="field-error">{fieldErrors.slow_after_ms}</small>}
             </label>
           )}
+
+          <label className="field">
+            <span>Provedor ou hospedagem (opcional)</span>
+            <input
+              value={provider}
+              onChange={(e) => setProvider(e.target.value)}
+              placeholder={monitor?.detected_provider ? `Detectado: ${monitor.detected_provider}` : 'Ex.: Hostinger, Google Cloud, AWS'}
+              maxLength={60}
+            />
+            <small className="muted">
+              {monitor?.detected_provider
+                ? `As verificações identificaram ${monitor.detected_provider}. Escreva outro só se quiser nomear de outro jeito, por exemplo a hospedagem por trás de uma CDN.`
+                : 'Vazio: o TrackerBit tenta identificar pela resposta do site. Serve para separar a lentidão de um provedor da lentidão da rede do próprio TrackerBit.'}
+            </small>
+            {fieldErrors.provider && <small className="field-error">{fieldErrors.provider}</small>}
+          </label>
 
           <fieldset className="field color-field">
             <legend>Cor no gráfico</legend>
