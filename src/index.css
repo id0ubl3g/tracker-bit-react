@@ -126,6 +126,8 @@ th.right, td.right { text-align: right; }
 .url-cell { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .url-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; color: var(--muted); }
 .status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+/* Errors such as "Certificado TLS não corresponde ao domínio" keep one line of the same width, cut with "…", so they do not widen the table and push the actions out of view. The full text is in the tooltip. */
+.status-error { display: block; width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; padding: 1rem; z-index: 50; }
 .modal { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }

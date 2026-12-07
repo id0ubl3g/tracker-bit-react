@@ -12,6 +12,13 @@ export function usesHTTPS(monitor: Pick<Monitor, 'type' | 'url' | 'has_ssl'>): b
 export default function ProtocolTag({ monitor }: { monitor: Pick<Monitor, 'type' | 'url' | 'has_ssl'> }) {
   const https = usesHTTPS(monitor)
   if (https === null) return null
+  if (!https && monitor.url.startsWith('https://')) {
+    return (
+      <span className="tag proto warn" title="O site responde por HTTPS, mas o certificado é inválido ou de outro domínio: os navegadores mostram um aviso de segurança">
+        <LockOpen size={10} /> HTTPS · Certificado inválido
+      </span>
+    )
+  }
   return https ? (
     <span className="tag proto" title="O site respondeu por HTTPS">
       <Lock size={10} /> HTTPS

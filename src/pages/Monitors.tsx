@@ -179,7 +179,7 @@ export default function Monitors() {
                             {m.maintenance.reason && ` · ${m.maintenance.reason}`}
                           </span>
                         ) : (
-                          m.last_error && <span className="muted small">{m.last_error}</span>
+                          m.last_error && <span className="muted small status-error" title={m.last_error}>{m.last_error}</span>
                         )}
                         <LearningTag monitor={m} />
                         {!m.maintenance && m.next_maintenance && (
